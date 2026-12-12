@@ -1,7 +1,10 @@
 let state = {
   printer: 'OLD',
+  activeView: 'LOG',
   priceMap: {},
   masterItems: [],
+  payableJobs: [],
+  duesStatusFilter: 'PENDING',
   categoryFilter: 'ALL',
   isNewCustomTask: false,
   wasteTotals: { OLD: 0, NEW: 0 }
@@ -9,6 +12,7 @@ let state = {
 
 function initAcademicYears() {
   const sel = document.getElementById('academicYear');
+  const duesSel = document.getElementById('duesYearFilter');
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   const activeStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
@@ -20,6 +24,11 @@ function initAcademicYears() {
     opt.textContent = label;
     if (y === activeStartYear) opt.selected = true;
     sel.appendChild(opt);
+
+    const dOpt = document.createElement('option');
+    dOpt.value = label;
+    dOpt.textContent = label;
+    duesSel.appendChild(dOpt);
   }
 
   const savedOp = localStorage.getItem('xerox_last_operator');
@@ -29,6 +38,19 @@ function initAcademicYears() {
 function saveOperatorPref() {
   const val = document.getElementById('doneBy').value.trim();
   if (val) localStorage.setItem('xerox_last_operator', val);
+}
+
+// Switch between Log Print view and Collections & Dues Dashboard
+function switchView(viewName) {
+  state.activeView = viewName;
+  document.getElementById('viewLog').style.display = viewName === 'LOG' ? 'block' : 'none';
+  document.getElementById('viewDues').style.display = viewName === 'DUES' ? 'block' : 'none';
+  document.getElementById('navLogBtn').classList.toggle('active', viewName === 'LOG');
+  document.getElementById('navDuesBtn').classList.toggle('active', viewName === 'DUES');
+
+  if (viewName === 'DUES') {
+    renderDuesDashboard();
+  }
 }
 
 // Keyboard shortcuts: Alt+1 for Old Machine, Alt+2 for New Machine
@@ -61,11 +83,12 @@ function syncPayableUI() {
   const label = document.getElementById('payableText');
   if (isPayable) {
     box.classList.add('is-payable');
-    label.textContent = 'Payable (Yes)';
+    label.textContent = 'Payable (YES)';
   } else {
     box.classList.remove('is-payable');
     label.textContent = 'Free / Office';
   }
+  recalcCost();
 }
 
 // Segmented Controls
@@ -107,7 +130,8 @@ function recalcCost() {
   const papers = Number(document.getElementById('noOfPapers').value) || 0;
   const wasted = Number(document.getElementById('wastedPapers').value) || 0;
   const rate = state.priceMap[comboKey] || 0;
-  const total = rate * papers;
+  const isPayable = document.getElementById('payableCheck').checked;
+  const total = isPayable ? (rate * papers) : 0;
 
   const baseMachineWaste = state.wasteTotals[state.printer] || 0;
   const projectedWaste = baseMachineWaste + wasted;
@@ -258,6 +282,7 @@ function loadData() {
 
       state.priceMap = data.priceMap || {};
       state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
+      state.payableJobs = data.payableJobs || [];
       state.masterItems = [
         ...data.customTasks.map(name => ({ name, type: 'Task' })),
         ...data.staff.map(name => ({ name, type: 'Staff' })),
@@ -276,20 +301,25 @@ function loadData() {
       if (!data.recentLogs.length) {
         feed.innerHTML = '<span style="color:var(--muted);font-size:0.84rem;">No entries logged yet.</span>';
       } else {
-        feed.innerHTML = data.recentLogs.map(log => `
-          <div class="log-row">
-            <div>
-              <strong>${log.job}</strong> <span class="tag ${log.payable === 'Yes' ? 'tag-task' : 'tag-student'}">${log.payable === 'Yes' ? 'Payable' : 'Free'}</span>
-              <div class="log-sub">${log.printer} (#${log.slNo}) • ${log.specs} • ${log.papers} pgs${log.wasted ? ` (+${log.wasted} waste)` : ''} • ${log.timestamp}</div>
+        feed.innerHTML = data.recentLogs.map(log => {
+          const isPay = String(log.payable).toUpperCase() === 'YES';
+          return `
+            <div class="log-row">
+              <div>
+                <strong>${log.job}</strong> <span class="tag ${isPay ? 'tag-task' : 'tag-student'}">${isPay ? 'Payable' : 'Free'}</span>
+                <div class="log-sub">${log.printer} (#${log.slNo}) • ${log.specs} • ${log.papers} pgs${log.wasted ? ` (+${log.wasted} waste)` : ''} • ${log.timestamp}</div>
+              </div>
+              <strong>${isPay ? '₹' + log.cost : '—'}</strong>
             </div>
-            <strong>₹${log.cost}</strong>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       dot.className = 'status-dot online';
       badge.textContent = `Synced • ${state.masterItems.length} records`;
       recalcCost();
+      updateUnpaidBadge();
+      renderDuesDashboard();
     })
     .catch(err => {
       dot.className = 'status-dot error';
@@ -312,11 +342,12 @@ function handleSubmit(e) {
   saveOperatorPref();
 
   const payload = {
+    action: 'NEW_JOB',
     printer: state.printer,
     academicYear: document.getElementById('academicYear').value,
     jobDescription: jobInput.value.trim(),
     isNewCustomTask: state.isNewCustomTask,
-    payable: document.getElementById('payableCheck').checked ? 'Yes' : 'No',
+    payable: document.getElementById('payableCheck').checked ? 'YES' : 'NO',
     paperSize: getSegVal('sizeGroup'),
     sides: getSegVal('sideGroup'),
     colorMode: getSegVal('colorGroup'),
@@ -352,15 +383,262 @@ function handleSubmit(e) {
     });
 }
 
+// =========================================================================
+// COLLECTIONS & DUES DASHBOARD LOGIC
+// =========================================================================
+function updateUnpaidBadge() {
+  const pendingCount = state.payableJobs.filter(j => j.status !== 'PAID').length;
+  document.getElementById('unpaidCountBadge').textContent = pendingCount;
+}
+
+function setDuesStatusFilter(status, btn) {
+  state.duesStatusFilter = status;
+  document.querySelectorAll('#duesStatusFilter .seg-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  renderDuesDashboard();
+}
+
+function renderDuesDashboard() {
+  const searchQ = (document.getElementById('duesSearchInput').value || '').trim().toLowerCase();
+  const yearFilter = document.getElementById('duesYearFilter').value;
+
+  // Filter by session and search text first (KPIs reflect the active session/search scope)
+  const scopedJobs = state.payableJobs.filter(job => {
+    const yearOk = yearFilter === 'ALL' || job.academicYear === yearFilter;
+    const searchOk = !searchQ || job.job.toLowerCase().includes(searchQ);
+    return yearOk && searchOk;
+  });
+
+  // Update Live Top KPIs
+  let totalPayable = 0, totalCollected = 0, totalDue = 0, pendingJobsCount = 0;
+  scopedJobs.forEach(j => {
+    totalPayable += j.totalCost;
+    totalCollected += j.paidAmount;
+    totalDue += j.dueAmount;
+    if (j.status !== 'PAID') pendingJobsCount++;
+  });
+
+  const recoveredPct = totalPayable > 0 ? Math.round((totalCollected / totalPayable) * 100) : 0;
+  document.getElementById('kpiTotal').textContent = `₹${totalPayable.toFixed(2)}`;
+  document.getElementById('kpiTotalCount').textContent = `${scopedJobs.length} payable jobs`;
+  document.getElementById('kpiCollected').textContent = `₹${totalCollected.toFixed(2)}`;
+  document.getElementById('kpiCollectedPct').textContent = `${recoveredPct}% recovered`;
+  document.getElementById('kpiDue').textContent = `₹${totalDue.toFixed(2)}`;
+  document.getElementById('kpiDueCount').textContent = `${pendingJobsCount} pending`;
+
+  // Apply Status Tab Filter (Pending vs Paid vs All)
+  const visibleJobs = scopedJobs.filter(job => {
+    if (state.duesStatusFilter === 'PENDING') return job.status !== 'PAID';
+    if (state.duesStatusFilter === 'PAID') return job.status === 'PAID';
+    return true;
+  });
+
+  const container = document.getElementById('duesContainer');
+  if (!visibleJobs.length) {
+    container.innerHTML = `
+      <div class="activity-card" style="text-align:center;color:var(--muted);padding:28px;">
+        No ${state.duesStatusFilter.toLowerCase()} payable records found for this filter.
+      </div>`;
+    return;
+  }
+
+  // Group jobs by Person / Job Description
+  const groups = {};
+  visibleJobs.forEach(job => {
+    const key = job.job;
+    if (!groups[key]) {
+      groups[key] = { name: key, items: [], totalCost: 0, paidAmount: 0, dueAmount: 0 };
+    }
+    groups[key].items.push(job);
+    groups[key].totalCost += job.totalCost;
+    groups[key].paidAmount += job.paidAmount;
+    groups[key].dueAmount += job.dueAmount;
+  });
+
+  container.innerHTML = Object.values(groups).map((group, gIdx) => {
+    const isAllPaid = group.dueAmount <= 0;
+    const unpaidItems = group.items.filter(i => i.status !== 'PAID');
+
+    return `
+      <div class="person-card ${isAllPaid ? 'settled' : ''}">
+        <div class="person-header">
+          <div>
+            <h3 class="person-title">${group.name}</h3>
+            <div class="person-meta">
+              ${group.items.length} printout(s) • Total: ₹${group.totalCost.toFixed(2)} • Paid: ₹${group.paidAmount.toFixed(2)}
+            </div>
+          </div>
+          <div class="person-actions">
+            <span class="person-due-badge ${isAllPaid ? 'paid-all' : ''}">
+              ${isAllPaid ? 'Settled ✓' : `Due: ₹${group.dueAmount.toFixed(2)}`}
+            </span>
+            ${!isAllPaid && unpaidItems.length > 1 ? `
+              <button type="button" class="btn-settle-all" onclick="settlePersonAll('${group.name.replace(/'/g, "\\'")}')">
+                Settle All (₹${group.dueAmount.toFixed(2)})
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div>
+          ${group.items.map(item => {
+            const checked = item.status === 'PAID' ? 'checked' : '';
+            const uid = `${item.printerKey}_${item.rowNum}`;
+            return `
+              <div class="due-item-row">
+                <div class="due-item-left">
+                  <input type="checkbox" class="pay-checkbox" ${checked}
+                    onchange="toggleJobFullPaid('${item.printerKey}', ${item.rowNum}, this.checked)"
+                    title="Check to mark full amount paid" />
+                  <div>
+                    <div class="due-item-specs">
+                      ${item.specs} • ${item.papers} pgs — <strong>₹${item.totalCost.toFixed(2)}</strong>
+                    </div>
+                    <div class="due-item-date">
+                      ${item.printerLabel} (#${item.slNo}) • ${item.timestamp} • Paid: ₹${item.paidAmount.toFixed(2)} | Due: <strong>₹${item.dueAmount.toFixed(2)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="due-item-right">
+                  <span class="status-pill status-${item.status}">${item.status}</span>
+                  ${item.status !== 'PAID' ? `
+                    <div class="partial-box">
+                      <span>₹</span>
+                      <input type="number" class="partial-input" id="part_${uid}"
+                        min="1" max="${item.dueAmount}" step="any" placeholder="${item.dueAmount}" />
+                      <button type="button" class="btn-part-pay"
+                        onclick="applyPartialPayment('${item.printerKey}', ${item.rowNum})">
+                        + Pay
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// Instant Optimistic Update + Sheet Sync for Full Paid Checkbox
+function toggleJobFullPaid(printerKey, rowNum, isChecked) {
+  const job = state.payableJobs.find(j => j.printerKey === printerKey && j.rowNum === rowNum);
+  if (!job) return;
+
+  const newPaid = isChecked ? job.totalCost : 0;
+  job.paidAmount = newPaid;
+  job.dueAmount = Number((job.totalCost - newPaid).toFixed(2));
+  job.status = isChecked ? 'PAID' : 'UNPAID';
+
+  // Immediately update KPIs and UI without waiting for network
+  updateUnpaidBadge();
+  renderDuesDashboard();
+  showToast(isChecked ? `Marked ₹${job.totalCost.toFixed(2)} Paid` : 'Reverted to Unpaid');
+
+  fetch(APP_CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'RECORD_PAYMENT',
+      printerKey: printerKey,
+      rowNum: rowNum,
+      newPaidAmount: newPaid
+    })
+  })
+    .then(res => res.json())
+    .then(res => {
+      if (res.status !== 'ok') throw new Error(res.message);
+    })
+    .catch(err => {
+      alert('Failed to sync payment with Sheet: ' + err.message);
+      loadData();
+    });
+}
+
+// Instant Optimistic Update + Sheet Sync for Partial Payment
+function applyPartialPayment(printerKey, rowNum) {
+  const job = state.payableJobs.find(j => j.printerKey === printerKey && j.rowNum === rowNum);
+  if (!job) return;
+
+  const inputEl = document.getElementById(`part_${printerKey}_${rowNum}`);
+  const addAmount = parseFloat(inputEl.value);
+  if (isNaN(addAmount) || addAmount <= 0) {
+    alert('Enter a valid amount received.');
+    inputEl.focus();
+    return;
+  }
+
+  const newPaid = Math.min(job.totalCost, Number((job.paidAmount + addAmount).toFixed(2)));
+  job.paidAmount = newPaid;
+  job.dueAmount = Number((job.totalCost - newPaid).toFixed(2));
+  job.status = job.dueAmount === 0 ? 'PAID' : 'PARTIAL';
+
+  updateUnpaidBadge();
+  renderDuesDashboard();
+  showToast(`Recorded ₹${addAmount.toFixed(2)} (Remaining due: ₹${job.dueAmount.toFixed(2)})`);
+
+  fetch(APP_CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'RECORD_PAYMENT',
+      printerKey: printerKey,
+      rowNum: rowNum,
+      newPaidAmount: newPaid
+    })
+  })
+    .then(res => res.json())
+    .then(res => {
+      if (res.status !== 'ok') throw new Error(res.message);
+    })
+    .catch(err => {
+      alert('Failed to sync partial payment: ' + err.message);
+      loadData();
+    });
+}
+
+// Settle all pending printouts for a specific student/staff at once
+function settlePersonAll(personName) {
+  const itemsToSettle = state.payableJobs.filter(j => j.job === personName && j.status !== 'PAID');
+  if (!itemsToSettle.length) return;
+
+  itemsToSettle.forEach(j => {
+    j.paidAmount = j.totalCost;
+    j.dueAmount = 0;
+    j.status = 'PAID';
+  });
+
+  updateUnpaidBadge();
+  renderDuesDashboard();
+  showToast(`Settled all dues for ${personName}`);
+
+  fetch(APP_CONFIG.API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'SETTLE_BULK',
+      items: itemsToSettle.map(i => ({ printerKey: i.printerKey, rowNum: i.rowNum }))
+    })
+  })
+    .then(res => res.json())
+    .then(res => {
+      if (res.status !== 'ok') throw new Error(res.message);
+    })
+    .catch(err => {
+      alert('Failed to settle dues in Sheet: ' + err.message);
+      loadData();
+    });
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
   setTimeout(() => { t.style.display = 'none'; }, 3200);
 }
-
-initAcademicYears();
-loadData();
 
 function generateAppleTouchPng() {
   const img = new Image();
@@ -376,4 +654,6 @@ function generateAppleTouchPng() {
   img.src = 'icon.svg';
 }
 
+initAcademicYears();
 generateAppleTouchPng();
+loadData();
