@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Xerox Print Register</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" id="appleTouchIcon" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2563eb" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="container">
@@ -32,166 +32,234 @@
         </div>
       </div>
 
-      <div class="waste-badge" id="accumulatedWasteBadge">
-        Waste (WC 7835): 0 sheets
+      <!-- Page View Switcher -->
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab active" id="navLogBtn" onclick="switchView('LOG')">
+          + Log Print
+        </button>
+        <button type="button" class="nav-tab" id="navDuesBtn" onclick="switchView('DUES')">
+          Collections <span class="due-count-pill" id="unpaidCountBadge">0</span>
+        </button>
       </div>
     </div>
 
-    <!-- Machine Switcher -->
-    <div class="printer-switch">
-      <button type="button" class="printer-card active-old" id="btnOld" onclick="selectPrinter('OLD')">
-        <div>
-          <span class="meta-tag">Old Machine • Alt+1</span>
-          <h3>Xerox WorkCentre 7835</h3>
-          <p>Logs to WC_7835</p>
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: PRINT ENTRY REGISTER                                          -->
+    <!-- ===================================================================== -->
+    <div id="viewLog">
+      <!-- Machine Switcher + Waste Pill -->
+      <div class="sub-bar">
+        <span class="sub-hint">Select active machine</span>
+        <div class="waste-badge" id="accumulatedWasteBadge">
+          Waste (WC 7835): 0 sheets
         </div>
-        <div class="radio-ring"></div>
-      </button>
+      </div>
 
-      <button type="button" class="printer-card" id="btnNew" onclick="selectPrinter('NEW')">
-        <div>
-          <span class="meta-tag">New Machine • Alt+2</span>
-          <h3>Xerox B1025</h3>
-          <p>Logs to B1025</p>
+      <div class="printer-switch">
+        <button type="button" class="printer-card active-old" id="btnOld" onclick="selectPrinter('OLD')">
+          <div>
+            <span class="meta-tag">Old Machine • Alt+1</span>
+            <h3>Xerox WorkCentre 7835</h3>
+            <p>Logs to WC_7835</p>
+          </div>
+          <div class="radio-ring"></div>
+        </button>
+
+        <button type="button" class="printer-card" id="btnNew" onclick="selectPrinter('NEW')">
+          <div>
+            <span class="meta-tag">New Machine • Alt+2</span>
+            <h3>Xerox B1025</h3>
+            <p>Logs to B1025</p>
+          </div>
+          <div class="radio-ring"></div>
+        </button>
+      </div>
+
+      <!-- Themed Form Container -->
+      <form class="form-shell" id="printForm" onsubmit="handleSubmit(event)">
+        <!-- Zone 1: Compact Session Strip -->
+        <div class="session-bar">
+          <div class="session-item">
+            <label for="academicYear">Session:</label>
+            <select id="academicYear" required></select>
+          </div>
+          <div class="session-item">
+            <label for="doneBy">Operator:</label>
+            <input type="text" id="doneBy" list="operatorList" placeholder="Your name (auto-saved)" oninput="saveOperatorPref()" required />
+            <datalist id="operatorList"></datalist>
+          </div>
         </div>
-        <div class="radio-ring"></div>
-      </button>
+
+        <!-- Zone 2: Job Description & Payable Toggle -->
+        <div class="inner-card">
+          <div class="job-header">
+            <div class="section-title">Job / Recipient</div>
+            <div class="filter-pills" id="categoryFilters">
+              <button type="button" class="filter-chip active" data-cat="ALL" onclick="setCategoryFilter('ALL', this)">All</button>
+              <button type="button" class="filter-chip" data-cat="Student" onclick="setCategoryFilter('Student', this)">Students</button>
+              <button type="button" class="filter-chip" data-cat="Staff" onclick="setCategoryFilter('Staff', this)">Staff</button>
+              <button type="button" class="filter-chip" data-cat="Task" onclick="setCategoryFilter('Task', this)">Tasks</button>
+            </div>
+          </div>
+
+          <div class="job-row-flex">
+            <div class="search-wrap field-combo">
+              <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" class="search-input" id="jobInput" placeholder="Type student name, staff, or task (e.g. Question Paper)..." autocomplete="off" required />
+              <div class="combo-dropdown" id="comboList"></div>
+            </div>
+
+            <div class="payable-pill" id="payableToggleBox" onclick="togglePayable()">
+              <span class="p-text" id="payableText">Free / Office</span>
+              <label class="switch" onclick="event.stopPropagation()">
+                <input type="checkbox" id="payableCheck" onchange="syncPayableUI()">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 3: Print Specifications & Quantities -->
+        <div class="inner-card">
+          <div class="specs-grid">
+            <div class="spec-block">
+              <label>Paper Size</label>
+              <div class="seg-track" id="sizeGroup">
+                <button type="button" class="seg-btn selected" data-val="A4" onclick="setSeg('sizeGroup', this)">A4</button>
+                <button type="button" class="seg-btn" data-val="A3" onclick="setSeg('sizeGroup', this)">A3</button>
+                <button type="button" class="seg-btn" data-val="A5" onclick="setSeg('sizeGroup', this)">A5</button>
+                <button type="button" class="seg-btn" data-val="12*18" onclick="setSeg('sizeGroup', this)">12*18</button>
+              </div>
+            </div>
+
+            <div class="spec-block">
+              <label>Sides</label>
+              <div class="seg-track" id="sideGroup">
+                <button type="button" class="seg-btn selected" data-val="SINGLE" onclick="setSeg('sideGroup', this)">Single</button>
+                <button type="button" class="seg-btn" data-val="DOUBLE" onclick="setSeg('sideGroup', this)">Double</button>
+              </div>
+            </div>
+
+            <div class="spec-block">
+              <label>Color Mode</label>
+              <div class="seg-track" id="colorGroup">
+                <button type="button" class="seg-btn selected" data-val="B/W" onclick="setSeg('colorGroup', this)">B/W</button>
+                <button type="button" class="seg-btn" data-val="COLOR" onclick="setSeg('colorGroup', this)">Color</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="qty-grid">
+            <div class="spec-block">
+              <label>Valid Papers (Billable)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" onclick="stepQty('noOfPapers', -1, 1)">−</button>
+                <input type="number" id="noOfPapers" min="1" value="1" oninput="recalcCost()" required />
+                <button type="button" class="step-btn" onclick="stepQty('noOfPapers', 1, 1)">+</button>
+              </div>
+              <div class="quick-adds">
+                <button type="button" class="q-chip" onclick="addQty('noOfPapers', 5)">+5</button>
+                <button type="button" class="q-chip" onclick="addQty('noOfPapers', 10)">+10</button>
+                <button type="button" class="q-chip" onclick="addQty('noOfPapers', 50)">+50</button>
+                <button type="button" class="q-chip" onclick="setQty('noOfPapers', 1)">Reset</button>
+              </div>
+            </div>
+
+            <div class="spec-block">
+              <label>Wasted Papers (Tracked Only)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" onclick="stepQty('wastedPapers', -1, 0)">−</button>
+                <input type="number" id="wastedPapers" min="0" value="0" oninput="recalcCost()" required />
+                <button type="button" class="step-btn" onclick="stepQty('wastedPapers', 1, 0)">+</button>
+              </div>
+              <div class="quick-adds">
+                <button type="button" class="q-chip" onclick="addQty('wastedPapers', 1)">+1</button>
+                <button type="button" class="q-chip" onclick="addQty('wastedPapers', 2)">+2</button>
+                <button type="button" class="q-chip" onclick="setQty('wastedPapers', 0)">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Receipt Bar -->
+        <div class="receipt-bar">
+          <div class="receipt-details">
+            <span class="key-badge" id="comboKeyPreview">A4 B/W SINGLE</span>
+            &nbsp;•&nbsp; Rate: <strong id="ratePreview">₹0.00</strong> × <strong id="qtyPreview">1</strong> valid sheets
+            <div class="waste-sub" id="wastePreview">Wasted: 0 (excluded from total • Machine total: 0)</div>
+          </div>
+          <div class="receipt-amount">
+            <small>Billable Total</small>
+            <strong id="totalCostPreview">₹0.00</strong>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          Save Entry to Xerox WorkCentre 7835
+        </button>
+      </form>
+
+      <!-- Recent Logs -->
+      <div class="activity-card">
+        <div class="activity-header">
+          <h2>Recent Logged Jobs</h2>
+          <button type="button" class="btn-refresh" onclick="loadData()">↻ Refresh</button>
+        </div>
+        <div id="recentFeed"><span style="color:var(--muted);font-size:0.84rem;">Loading recent jobs...</span></div>
+      </div>
     </div>
 
-    <!-- Themed Form Container -->
-    <form class="form-shell" id="printForm" onsubmit="handleSubmit(event)">
-      
-      <!-- Zone 1: Compact Session Strip -->
-      <div class="session-bar">
-        <div class="session-item">
-          <label for="academicYear">Session:</label>
-          <select id="academicYear" required></select>
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: COLLECTIONS & DUES DASHBOARD                                  -->
+    <!-- ===================================================================== -->
+    <div id="viewDues" style="display: none;">
+      <!-- Live KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-total">
+          <span class="kpi-label">Total Payable</span>
+          <strong class="kpi-value" id="kpiTotal">₹0.00</strong>
+          <small class="kpi-sub" id="kpiTotalCount">0 jobs</small>
         </div>
-        <div class="session-item">
-          <label for="doneBy">Operator:</label>
-          <input type="text" id="doneBy" list="operatorList" placeholder="Your name (auto-saved)" oninput="saveOperatorPref()" required />
-          <datalist id="operatorList"></datalist>
+        <div class="kpi-card kpi-collected">
+          <span class="kpi-label">Collected</span>
+          <strong class="kpi-value" id="kpiCollected">₹0.00</strong>
+          <small class="kpi-sub" id="kpiCollectedPct">0% recovered</small>
         </div>
-      </div>
-
-      <!-- Zone 2: Job Description & Payable Toggle -->
-      <div class="inner-card">
-        <div class="job-header">
-          <div class="section-title">Job / Recipient</div>
-          <div class="filter-pills" id="categoryFilters">
-            <button type="button" class="filter-chip active" data-cat="ALL" onclick="setCategoryFilter('ALL', this)">All</button>
-            <button type="button" class="filter-chip" data-cat="Student" onclick="setCategoryFilter('Student', this)">Students</button>
-            <button type="button" class="filter-chip" data-cat="Staff" onclick="setCategoryFilter('Staff', this)">Staff</button>
-            <button type="button" class="filter-chip" data-cat="Task" onclick="setCategoryFilter('Task', this)">Tasks</button>
-          </div>
-        </div>
-
-        <div class="job-row-flex">
-          <div class="search-wrap field-combo">
-            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" class="search-input" id="jobInput" placeholder="Type student name, staff, or task (e.g. Question Paper)..." autocomplete="off" required />
-            <div class="combo-dropdown" id="comboList"></div>
-          </div>
-
-          <div class="payable-pill" id="payableToggleBox" onclick="togglePayable()">
-            <span class="p-text" id="payableText">Free / Office</span>
-            <label class="switch" onclick="event.stopPropagation()">
-              <input type="checkbox" id="payableCheck" onchange="syncPayableUI()">
-              <span class="slider"></span>
-            </label>
-          </div>
+        <div class="kpi-card kpi-due">
+          <span class="kpi-label">Balance Due</span>
+          <strong class="kpi-value" id="kpiDue">₹0.00</strong>
+          <small class="kpi-sub" id="kpiDueCount">0 pending</small>
         </div>
       </div>
 
-      <!-- Zone 3: Print Specifications & Quantities -->
-      <div class="inner-card">
-        <div class="specs-grid">
-          <div class="spec-block">
-            <label>Paper Size</label>
-            <div class="seg-track" id="sizeGroup">
-              <button type="button" class="seg-btn selected" data-val="A4" onclick="setSeg('sizeGroup', this)">A4</button>
-              <button type="button" class="seg-btn" data-val="A3" onclick="setSeg('sizeGroup', this)">A3</button>
-              <button type="button" class="seg-btn" data-val="A5" onclick="setSeg('sizeGroup', this)">A5</button>
-              <button type="button" class="seg-btn" data-val="12*18" onclick="setSeg('sizeGroup', this)">12*18</button>
-            </div>
-          </div>
-
-          <div class="spec-block">
-            <label>Sides</label>
-            <div class="seg-track" id="sideGroup">
-              <button type="button" class="seg-btn selected" data-val="SINGLE" onclick="setSeg('sideGroup', this)">Single</button>
-              <button type="button" class="seg-btn" data-val="DOUBLE" onclick="setSeg('sideGroup', this)">Double</button>
-            </div>
-          </div>
-
-          <div class="spec-block">
-            <label>Color Mode</label>
-            <div class="seg-track" id="colorGroup">
-              <button type="button" class="seg-btn selected" data-val="B/W" onclick="setSeg('colorGroup', this)">B/W</button>
-              <button type="button" class="seg-btn" data-val="COLOR" onclick="setSeg('colorGroup', this)">Color</button>
-            </div>
-          </div>
+      <!-- Search & Filter Toolbar -->
+      <div class="dues-toolbar">
+        <div class="dues-search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="duesSearchInput" class="dues-search" placeholder="Search person or job name..." oninput="renderDuesDashboard()" />
         </div>
 
-        <div class="qty-grid">
-          <div class="spec-block">
-            <label>Valid Papers (Billable)</label>
-            <div class="stepper-wrap">
-              <button type="button" class="step-btn" onclick="stepQty('noOfPapers', -1, 1)">−</button>
-              <input type="number" id="noOfPapers" min="1" value="1" oninput="recalcCost()" required />
-              <button type="button" class="step-btn" onclick="stepQty('noOfPapers', 1, 1)">+</button>
-            </div>
-            <div class="quick-adds">
-              <button type="button" class="q-chip" onclick="addQty('noOfPapers', 5)">+5</button>
-              <button type="button" class="q-chip" onclick="addQty('noOfPapers', 10)">+10</button>
-              <button type="button" class="q-chip" onclick="addQty('noOfPapers', 50)">+50</button>
-              <button type="button" class="q-chip" onclick="setQty('noOfPapers', 1)">Reset</button>
-            </div>
-          </div>
+        <select id="duesYearFilter" class="dues-select" onchange="renderDuesDashboard()">
+          <option value="ALL">All Sessions</option>
+        </select>
 
-          <div class="spec-block">
-            <label>Wasted Papers (Tracked Only)</label>
-            <div class="stepper-wrap">
-              <button type="button" class="step-btn" onclick="stepQty('wastedPapers', -1, 0)">−</button>
-              <input type="number" id="wastedPapers" min="0" value="0" oninput="recalcCost()" required />
-              <button type="button" class="step-btn" onclick="stepQty('wastedPapers', 1, 0)">+</button>
-            </div>
-            <div class="quick-adds">
-              <button type="button" class="q-chip" onclick="addQty('wastedPapers', 1)">+1</button>
-              <button type="button" class="q-chip" onclick="addQty('wastedPapers', 2)">+2</button>
-              <button type="button" class="q-chip" onclick="setQty('wastedPapers', 0)">Clear</button>
-            </div>
-          </div>
+        <div class="seg-track" id="duesStatusFilter">
+          <button type="button" class="seg-btn selected" data-status="PENDING" onclick="setDuesStatusFilter('PENDING', this)">Pending</button>
+          <button type="button" class="seg-btn" data-status="PAID" onclick="setDuesStatusFilter('PAID', this)">Paid</button>
+          <button type="button" class="seg-btn" data-status="ALL" onclick="setDuesStatusFilter('ALL', this)">All</button>
         </div>
       </div>
 
-      <!-- Live Receipt Bar -->
-      <div class="receipt-bar">
-        <div class="receipt-details">
-          <span class="key-badge" id="comboKeyPreview">A4 B/W SINGLE</span>
-          &nbsp;•&nbsp; Rate: <strong id="ratePreview">₹0.00</strong> × <strong id="qtyPreview">1</strong> valid sheets
-          <div class="waste-sub" id="wastePreview">Wasted: 0 (excluded from total • Machine total: 0)</div>
-        </div>
-        <div class="receipt-amount">
-          <small>Billable Total</small>
-          <strong id="totalCostPreview">₹0.00</strong>
+      <!-- Person-Grouped Dues List -->
+      <div id="duesContainer">
+        <div class="activity-card" style="text-align:center;color:var(--muted);font-size:0.86rem;">
+          Loading payable records...
         </div>
       </div>
-
-      <button type="submit" class="btn-submit" id="submitBtn">
-        Save Entry to Xerox WC 7835
-      </button>
-    </form>
-
-    <!-- Recent Logs -->
-    <div class="activity-card">
-      <div class="activity-header">
-        <h2>Recent Logged Jobs</h2>
-        <button type="button" class="btn-refresh" onclick="loadData()">↻ Refresh</button>
-      </div>
-      <div id="recentFeed"><span style="color:var(--muted);font-size:0.84rem;">Loading recent jobs...</span></div>
     </div>
   </div>
 
