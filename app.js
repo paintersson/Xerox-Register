@@ -361,3 +361,19 @@ function showToast(msg) {
 
 initAcademicYears();
 loadData();
+
+function generateAppleTouchPng() {
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, 512, 512);
+    const touchLink = document.getElementById('appleTouchIcon');
+    if (touchLink) touchLink.href = canvas.toDataURL('image/png');
+  };
+  img.src = 'icon.svg';
+}
+
+generateAppleTouchPng();
