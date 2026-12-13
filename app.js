@@ -403,7 +403,7 @@ function setOfflineState(isOffline) {
   const dot = document.getElementById('statusDot');
   const badge = document.getElementById('statusBadge');
 
-  if (banner) banner.style.display = isOffline ? 'flex' : 'none';
+  if (banner) banner.style.display = isOffline ? 'block' : 'none';
 
   if (isOffline) {
     dot.className = 'status-dot error';
