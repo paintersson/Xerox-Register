@@ -71,6 +71,45 @@ function selectPrinter(machine) {
 
   document.getElementById('submitBtnText').textContent =
     `Save to ${APP_CONFIG.PRINTERS[machine].fullName}`;
+
+  const isSmallPrinter = machine === 'NEW'; // Xerox B1025: A4/A5 Monochrome only
+
+  // 1. Restrict unsupported paper sizes (A3 and 12*18) on B1025
+  const btnA3 = document.querySelector('#sizeGroup > button[data-val="A3"]');
+  const btn1218 = document.querySelector('#sizeGroup > button[data-val="12*18"]');
+  const btnA4 = document.querySelector('#sizeGroup > button[data-val="A4"]');
+
+  if (btnA3) btnA3.disabled = isSmallPrinter;
+  if (btn1218) btn1218.disabled = isSmallPrinter;
+
+  // If A3 or 12*18 was active when switching to B1025, fall back to A4
+  const currentSize = getSegVal('sizeGroup');
+  if (isSmallPrinter && (currentSize === 'A3' || currentSize === '12*18') && btnA4) {
+    setSeg('sizeGroup', btnA4);
+  }
+
+  // 2. Restrict Color mode on B1025 (Monochrome printer only)
+  const btnColor = document.querySelector('#colorGroup > button[data-val="COLOR"]');
+  const btnBW = document.querySelector('#colorGroup > button[data-val="B/W"]');
+
+  if (btnColor) btnColor.disabled = isSmallPrinter;
+  if (isSmallPrinter && getSegVal('colorGroup') === 'COLOR' && btnBW) {
+    setSeg('colorGroup', btnBW);
+  }
+
+  // 3. Hide A4 Sticker Paper toggle on B1025 (remove this block if B1025 also prints stickers)
+  const stickerBar = document.getElementById('stickerBar');
+  const stickerCheck = document.getElementById('stickerCheck');
+  if (stickerBar && stickerCheck) {
+    if (isSmallPrinter) {
+      stickerBar.style.display = 'none';
+      stickerCheck.checked = false;
+      syncStickerUI();
+    } else if (getSegVal('sizeGroup') === 'A4') {
+      stickerBar.style.display = 'flex';
+    }
+  }
+
   recalcCost();
 }
 
@@ -153,18 +192,17 @@ function setSeg(groupId, btn) {
 
   if (groupId === 'sizeGroup') {
     const isA4 = btn.dataset.val === 'A4';
+    const allowSticker = isA4 && state.printer === 'OLD';
     const stickerBar = document.getElementById('stickerBar');
     const stickerCheck = document.getElementById('stickerCheck');
 
     if (stickerBar && stickerCheck) {
-      if (isA4) {
+      if (allowSticker) {
         stickerBar.style.display = 'flex';
       } else {
         stickerBar.style.display = 'none';
         stickerCheck.checked = false;
-        stickerBar.classList.remove('is-sticker');
-        const sub = document.getElementById('stickerSub');
-        if (sub) sub.textContent = 'Standard plain A4 paper';
+        syncStickerUI();
       }
     }
   }
