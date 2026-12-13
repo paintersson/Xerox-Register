@@ -1,7 +1,7 @@
 let state = {
   printer: 'OLD',
   activeView: 'LOG',
-  priceMap: {},
+  priceMaps: { OLD: {}, NEW: {} },
   masterItems: [],
   payableJobs: [],
   duesStatusFilter: 'PENDING',
@@ -201,7 +201,8 @@ function recalcCost() {
 
   const papers = Number(document.getElementById('noOfPapers').value) || 0;
   const wasted = Number(document.getElementById('wastedPapers').value) || 0;
-  const rate = state.priceMap[comboKey] || 0;
+  const activeMap = state.priceMaps[state.printer] || {};
+  const rate = activeMap[comboKey] || 0;
   const isPayable = document.getElementById('payableCheck').checked;
   const total = isPayable ? (rate * papers) : 0;
 
@@ -375,7 +376,7 @@ function loadData() {
       if (res.status !== 'ok') throw new Error(res.message || 'Failed to load data');
       const data = res.data;
 
-      state.priceMap = data.priceMap || {};
+      state.priceMaps = data.priceMaps || { OLD: {}, NEW: {} };
       state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
       state.payableJobs = data.payableJobs || [];
       state.masterItems = [
