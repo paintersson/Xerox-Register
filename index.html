@@ -60,19 +60,15 @@
         <button type="button" class="printer-card active-old" id="btnOld" onclick="selectPrinter('OLD')">
           <div class="printer-graphic old-gfx">
             <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-              <!-- Floor Stand & Trays -->
               <rect x="14" y="34" width="36" height="22" rx="3" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2"/>
               <line x1="14" y1="42" x2="50" y2="42" stroke="#2563eb" stroke-width="2"/>
               <line x1="14" y1="49" x2="50" y2="49" stroke="#2563eb" stroke-width="2"/>
               <circle cx="32" cy="38" r="1.5" fill="#2563eb"/>
               <circle cx="32" cy="45.5" r="1.5" fill="#2563eb"/>
-              <!-- Upper Scanner & Feeder -->
               <rect x="10" y="18" width="44" height="16" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
               <path d="M16 18L20 11H44L48 18" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round"/>
-              <!-- Control Panel Screen -->
               <rect x="40" y="21" width="10" height="6" rx="1.5" fill="#2563eb"/>
               <circle cx="17" cy="24" r="2" fill="#10b981"/>
-              <!-- Output Paper -->
               <path d="M22 30H34L36 35H20L22 30Z" fill="#93c5fd"/>
             </svg>
           </div>
@@ -93,16 +89,12 @@
         <button type="button" class="printer-card" id="btnNew" onclick="selectPrinter('NEW')">
           <div class="printer-graphic new-gfx">
             <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-              <!-- Compact Desktop Base -->
               <rect x="12" y="28" width="40" height="22" rx="4" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.2"/>
               <rect x="18" y="38" width="28" height="12" rx="2" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
-              <!-- Top Document Feeder -->
               <rect x="14" y="16" width="36" height="12" rx="3" fill="#ffffff" stroke="#0d9488" stroke-width="2.2"/>
               <path d="M20 16L23 11H41L44 16" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
-              <!-- Screen & LED -->
               <rect x="37" y="19" width="9" height="5" rx="1.2" fill="#0d9488"/>
               <circle cx="19" cy="21.5" r="2" fill="#10b981"/>
-              <!-- Paper Output -->
               <rect x="22" y="31" width="20" height="4" rx="1" fill="#5eead4"/>
             </svg>
           </div>
@@ -182,14 +174,14 @@
           </div>
         </div>
 
-        <!-- Zone 3: Visual Paper Size Aspect Tiles -->
+        <!-- Zone 3: Nested Visual Paper Size Aspect Tiles -->
         <div class="inner-card">
           <div class="section-title" style="margin-bottom: 12px;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
             <span>Paper Dimensions</span>
           </div>
 
-<div class="paper-tile-grid" id="sizeGroup">
+          <div class="paper-tile-grid" id="sizeGroup">
             <!-- A5: Innermost small sheet highlighted -->
             <button type="button" class="paper-tile" data-val="A5" onclick="setSeg('sizeGroup', this)">
               <div class="sheet-visual">
@@ -240,7 +232,7 @@
               <span>Poster Card</span>
             </button>
           </div>
-          
+
           <!-- Visual Sides & Color Swatch Cards -->
           <div class="visual-pair-grid">
             <!-- Print Sides -->
