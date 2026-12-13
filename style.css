@@ -439,6 +439,7 @@ body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 
   color: #475569; transition: all 0.16s;
 }
 .v-opt-card strong { display: block; font-size: 0.82rem; font-weight: 800; color: var(--text); }
+.v-opt-card:disabled {  opacity: 0.4;  cursor: not-allowed;  pointer-events: none;  background: #f1f5f9;}
 .v-opt-card span { display: block; font-size: 0.67rem; font-weight: 600; color: var(--muted); }
 
 .v-opt-card.selected {
