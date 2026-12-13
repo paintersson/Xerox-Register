@@ -189,27 +189,53 @@
             <span>Paper Dimensions</span>
           </div>
 
-          <div class="paper-tile-grid" id="sizeGroup">
+<div class="paper-tile-grid" id="sizeGroup">
+            <!-- A5: Innermost small sheet highlighted -->
             <button type="button" class="paper-tile" data-val="A5" onclick="setSeg('sizeGroup', this)">
-              <div class="sheet-visual"><div class="sheet-rect rect-a5"></div></div>
+              <div class="sheet-visual">
+                <svg width="46" height="58" viewBox="0 0 46 58" fill="none">
+                  <rect class="sheet-layer" x="2" y="2" width="42" height="54" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer" x="12" y="16" width="32" height="40" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer is-target" x="22" y="30" width="22" height="26" rx="4" stroke-width="2"/>
+                </svg>
+              </div>
               <strong>A5</strong>
               <span>Half Sheet</span>
             </button>
 
+            <!-- A4: Middle standard sheet highlighted -->
             <button type="button" class="paper-tile selected" data-val="A4" onclick="setSeg('sizeGroup', this)">
-              <div class="sheet-visual"><div class="sheet-rect rect-a4"></div></div>
+              <div class="sheet-visual">
+                <svg width="46" height="58" viewBox="0 0 46 58" fill="none">
+                  <rect class="sheet-layer" x="2" y="2" width="42" height="54" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer is-target" x="12" y="16" width="32" height="40" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer" x="22" y="30" width="22" height="26" rx="4" stroke-width="2"/>
+                </svg>
+              </div>
               <strong>A4</strong>
               <span>Standard</span>
             </button>
 
+            <!-- A3: Outermost large sheet highlighted -->
             <button type="button" class="paper-tile" data-val="A3" onclick="setSeg('sizeGroup', this)">
-              <div class="sheet-visual"><div class="sheet-rect rect-a3"></div></div>
+              <div class="sheet-visual">
+                <svg width="46" height="58" viewBox="0 0 46 58" fill="none">
+                  <rect class="sheet-layer is-target" x="2" y="2" width="42" height="54" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer" x="12" y="16" width="32" height="40" rx="4" stroke-width="2"/>
+                  <rect class="sheet-layer" x="22" y="30" width="22" height="26" rx="4" stroke-width="2"/>
+                </svg>
+              </div>
               <strong>A3</strong>
               <span>Double Wide</span>
             </button>
 
+            <!-- 12*18: Landscape Poster Sheet -->
             <button type="button" class="paper-tile" data-val="12*18" onclick="setSeg('sizeGroup', this)">
-              <div class="sheet-visual"><div class="sheet-rect rect-1218"></div></div>
+              <div class="sheet-visual">
+                <svg width="64" height="58" viewBox="0 0 64 58" fill="none">
+                  <rect class="sheet-layer is-target" x="2" y="10" width="60" height="42" rx="5" stroke-width="2"/>
+                </svg>
+              </div>
               <strong>12×18</strong>
               <span>Poster Card</span>
             </button>
