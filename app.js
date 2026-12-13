@@ -115,18 +115,31 @@ function syncStickerUI() {
   const cb = document.getElementById('stickerCheck');
   const bar = document.getElementById('stickerBar');
   const sub = document.getElementById('stickerSub');
+  const singleBtn = document.querySelector('#sideGroup > button[data-val="SINGLE"]');
+  const doubleBtn = document.querySelector('#sideGroup > button[data-val="DOUBLE"]');
   if (!cb || !bar || !sub) return;
 
   if (cb.checked) {
     bar.classList.add('is-sticker');
-    sub.textContent = 'Using A4 Sticker rate';
+    sub.textContent = 'Using A4 Sticker rate (Single-sided only)';
+
+    // Force Single side and disable Double side
+    if (singleBtn && doubleBtn) {
+      singleBtn.classList.add('selected');
+      doubleBtn.classList.remove('selected');
+      doubleBtn.disabled = true;
+    }
   } else {
     bar.classList.remove('is-sticker');
     sub.textContent = 'Standard plain A4 paper';
+
+    // Re-enable Double side
+    if (doubleBtn) {
+      doubleBtn.disabled = false;
+    }
   }
   recalcCost();
 }
-
 function getEffectivePaperSize() {
   const baseSize = getSegVal('sizeGroup');
   const cb = document.getElementById('stickerCheck');
