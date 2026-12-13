@@ -298,6 +298,20 @@ body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
 }
 
+.paper-tile:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+  pointer-events: none;
+  background: #f1f5f9;
+  transform: none;
+  box-shadow: none;
+}
+
+.paper-tile:disabled .sheet-layer {
+  stroke: #94a3b8;
+  fill: #f8fafc;
+}
+
 .sheet-visual {
   height: 60px;
   display: flex;
