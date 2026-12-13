@@ -344,6 +344,81 @@ body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 
   color: var(--theme-main);
 }
 
+/* Contextual A4 Sticker Paper Bar */
+.sticker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 9px 14px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.sticker-bar:hover {
+  border-color: var(--theme-border);
+  background: #ffffff;
+}
+
+.sticker-bar.is-sticker {
+  background: var(--theme-soft);
+  border: 1.5px solid var(--theme-main);
+}
+
+.sticker-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sticker-icon {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #475569;
+  display: block;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.sticker-icon svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.sticker-bar.is-sticker .sticker-icon {
+  background: var(--theme-main);
+  color: #ffffff;
+}
+
+.sticker-title {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sticker-sub {
+  display: block;
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sticker-bar.is-sticker .sticker-title,
+.sticker-bar.is-sticker .sticker-sub {
+  color: var(--theme-main);
+}
+
 /* Visual Sides & Color Swatch Pairs */
 .visual-pair-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
