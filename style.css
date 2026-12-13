@@ -359,7 +359,19 @@ body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 
 }
 .qty-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .qty-icon-badge {
-  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qty-icon-badge svg {
+  display: block;
+  width: 17px;
+  height: 17px;
 }
 .valid-badge { background: var(--theme-soft); color: var(--theme-main); }
 .waste-badge-icon { background: #fee2e2; color: #dc2626; }
