@@ -103,9 +103,59 @@ function syncPayableUI() {
   recalcCost();
 }
 
+// Contextual A4 Sticker Paper Toggle
+function toggleSticker() {
+  const cb = document.getElementById('stickerCheck');
+  if (!cb) return;
+  cb.checked = !cb.checked;
+  syncStickerUI();
+}
+
+function syncStickerUI() {
+  const cb = document.getElementById('stickerCheck');
+  const bar = document.getElementById('stickerBar');
+  const sub = document.getElementById('stickerSub');
+  if (!cb || !bar || !sub) return;
+
+  if (cb.checked) {
+    bar.classList.add('is-sticker');
+    sub.textContent = 'Using A4 Sticker rate';
+  } else {
+    bar.classList.remove('is-sticker');
+    sub.textContent = 'Standard plain A4 paper';
+  }
+  recalcCost();
+}
+
+function getEffectivePaperSize() {
+  const baseSize = getSegVal('sizeGroup');
+  const cb = document.getElementById('stickerCheck');
+  const isSticker = cb ? cb.checked : false;
+  return (baseSize === 'A4' && isSticker) ? 'A4 STICKER' : baseSize;
+}
+
 function setSeg(groupId, btn) {
   document.querySelectorAll(`#${groupId} > button`).forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
+
+  if (groupId === 'sizeGroup') {
+    const isA4 = btn.dataset.val === 'A4';
+    const stickerBar = document.getElementById('stickerBar');
+    const stickerCheck = document.getElementById('stickerCheck');
+
+    if (stickerBar && stickerCheck) {
+      if (isA4) {
+        stickerBar.style.display = 'flex';
+      } else {
+        stickerBar.style.display = 'none';
+        stickerCheck.checked = false;
+        stickerBar.classList.remove('is-sticker');
+        const sub = document.getElementById('stickerSub');
+        if (sub) sub.textContent = 'Standard plain A4 paper';
+      }
+    }
+  }
+
   recalcCost();
 }
 
@@ -131,7 +181,7 @@ function setQty(id, val) {
 }
 
 function recalcCost() {
-  const size = getSegVal('sizeGroup');
+  const size = getEffectivePaperSize();
   const side = getSegVal('sideGroup');
   const color = getSegVal('colorGroup');
   const comboKey = `${size} ${color} ${side}`.toUpperCase();
@@ -384,7 +434,7 @@ function handleSubmit(e) {
     jobDescription: jobInput.value.trim(),
     isNewCustomTask: state.isNewCustomTask,
     payable: document.getElementById('payableCheck').checked ? 'YES' : 'NO',
-    paperSize: getSegVal('sizeGroup'),
+    paperSize: getEffectivePaperSize(),
     sides: getSegVal('sideGroup'),
     colorMode: getSegVal('colorGroup'),
     noOfPapers: document.getElementById('noOfPapers').value,
@@ -407,6 +457,13 @@ function handleSubmit(e) {
       document.getElementById('wastedPapers').value = 0;
       document.getElementById('payableCheck').checked = false;
       syncPayableUI();
+
+      const stickerCheck = document.getElementById('stickerCheck');
+      if (stickerCheck) {
+        stickerCheck.checked = false;
+        syncStickerUI();
+      }
+
       state.isNewCustomTask = false;
       selectPrinter(state.printer);
       btn.disabled = false;
@@ -458,7 +515,6 @@ function renderDuesDashboard() {
   document.getElementById('kpiDue').textContent = `₹${totalDue.toFixed(2)}`;
   document.getElementById('kpiCollectedPct').textContent = `${recoveredPct}%`;
 
-  // Animate SVG Radial Ring (circumference = 2 * pi * 40 = 251.2)
   const ring = document.getElementById('recoveryRing');
   if (ring) {
     ring.style.strokeDashoffset = 251.2 - (251.2 * recoveredPct) / 100;
