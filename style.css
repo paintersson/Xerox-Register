@@ -270,42 +270,79 @@ body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 
 /* VISUAL PAPER DIMENSION ASPECT TILES                                       */
 /* ========================================================================= */
 .paper-tile-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   margin-bottom: 16px;
 }
-@media (max-width: 500px) { .paper-tile-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) {
+  .paper-tile-grid { grid-template-columns: repeat(2, 1fr); }
+}
 
 .paper-tile {
-  border: 1.5px solid var(--border); background: #f8fafc;
-  border-radius: 14px; padding: 12px 8px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 14px 8px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.paper-tile:hover { border-color: #cbd5e1; background: #fff; transform: translateY(-1px); }
+
+.paper-tile:hover {
+  border-color: var(--theme-border);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
 .sheet-visual {
-  height: 36px; display: flex; align-items: center; justify-content: center;
-  margin-bottom: 2px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
 }
-.sheet-rect {
-  border: 2px solid #64748b; background: #ffffff; border-radius: 3px;
-  transition: all 0.18s;
+
+.sheet-visual svg {
+  display: block;
 }
-.rect-a5 { width: 16px; height: 22px; }
-.rect-a4 { width: 21px; height: 29px; }
-.rect-a3 { width: 32px; height: 23px; }
-.rect-1218 { width: 24px; height: 35px; }
 
-.paper-tile strong { font-size: 0.88rem; font-weight: 800; color: var(--text); }
-.paper-tile span { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+/* Default (unselected): crisp white sheets with themed outline */
+.sheet-layer {
+  fill: #ffffff;
+  stroke: var(--theme-main);
+  transition: fill 0.18s ease, stroke 0.18s ease;
+}
 
+.paper-tile strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.paper-tile span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Selected state: fills the target sheet with solid theme color */
 .paper-tile.selected {
-  border-color: var(--theme-main); background: var(--theme-soft);
-  box-shadow: 0 4px 12px var(--theme-glow);
+  border-color: var(--theme-main);
+  background: var(--theme-soft);
+  box-shadow: 0 4px 14px var(--theme-glow);
 }
-.paper-tile.selected .sheet-rect {
-  border-color: var(--theme-main); background: var(--theme-main); opacity: 0.88;
+
+.paper-tile.selected .sheet-layer.is-target {
+  fill: var(--theme-main);
 }
-.paper-tile.selected strong { color: var(--theme-main); }
+
+.paper-tile.selected strong {
+  color: var(--theme-main);
+}
 
 /* Visual Sides & Color Swatch Pairs */
 .visual-pair-grid {
