@@ -791,3 +791,78 @@ body {
   padding: 12px 18px; border-radius: 12px; font-size: 0.86rem; font-weight: 700;
   box-shadow: 0 10px 25px rgba(0,0,0,0.22); display: none; z-index: 100;
 }
+/* Custom Offline Banner */
+.offline-banner {
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  border-left: 5px solid #dc2626;
+  border-radius: 16px;
+  padding: 13px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.08);
+  animation: slideDown 0.22s ease;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.offline-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.offline-icon {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #fee2e2;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.offline-icon svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.offline-left strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #991b1b;
+}
+
+.offline-left span {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b91c1c;
+  margin-top: 2px;
+}
+
+.btn-retry-net {
+  border: none;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-retry-net:hover {
+  background: #b91c1c;
+}
