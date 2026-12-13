@@ -97,7 +97,7 @@ function selectPrinter(machine) {
     setSeg('colorGroup', btnBW);
   }
 
-  // 3. Hide A4 Sticker Paper toggle on B1025 (remove this block if B1025 also prints stickers)
+  // 3. Hide A4 Sticker Paper toggle on B1025
   const stickerBar = document.getElementById('stickerBar');
   const stickerCheck = document.getElementById('stickerCheck');
   if (stickerBar && stickerCheck) {
@@ -179,6 +179,7 @@ function syncStickerUI() {
   }
   recalcCost();
 }
+
 function getEffectivePaperSize() {
   const baseSize = getSegVal('sizeGroup');
   const cb = document.getElementById('stickerCheck');
@@ -235,7 +236,7 @@ function recalcCost() {
   const size = getEffectivePaperSize();
   const side = getSegVal('sideGroup');
   const color = getSegVal('colorGroup');
-  const comboKey = `${size} ${color} ${side}`.toUpperCase();
+  const comboKey = `${size} ${color} ${side}`.replace(/\s+/g, ' ').trim().toUpperCase();
 
   const papers = Number(document.getElementById('noOfPapers').value) || 0;
   const wasted = Number(document.getElementById('wastedPapers').value) || 0;
@@ -394,6 +395,39 @@ function isApiConfigured() {
   return APP_CONFIG.API_URL && !APP_CONFIG.API_URL.includes('YOUR_DEPLOYMENT_ID');
 }
 
+// =========================================================================
+// OFFLINE DETECTION & CONNECTION RECOVERY
+// =========================================================================
+function setOfflineState(isOffline) {
+  const banner = document.getElementById('offlineBanner');
+  const dot = document.getElementById('statusDot');
+  const badge = document.getElementById('statusBadge');
+
+  if (banner) banner.style.display = isOffline ? 'flex' : 'none';
+
+  if (isOffline) {
+    dot.className = 'status-dot error';
+    badge.style.color = '#dc2626';
+    badge.textContent = 'Offline • Waiting for internet';
+  }
+}
+
+function retryConnection() {
+  if (!navigator.onLine) {
+    showToast('Still offline — check Wi-Fi or mobile data');
+    return;
+  }
+  setOfflineState(false);
+  loadData();
+}
+
+window.addEventListener('offline', () => setOfflineState(true));
+window.addEventListener('online', () => {
+  setOfflineState(false);
+  showToast('Back online! Syncing with Google Sheet...');
+  loadData();
+});
+
 function loadData() {
   const dot = document.getElementById('statusDot');
   const badge = document.getElementById('statusBadge');
@@ -402,6 +436,11 @@ function loadData() {
     dot.className = 'status-dot error';
     badge.style.color = '#dc2626';
     badge.textContent = 'Set API_URL in config.js first';
+    return;
+  }
+
+  if (!navigator.onLine) {
+    setOfflineState(true);
     return;
   }
 
@@ -414,7 +453,18 @@ function loadData() {
       if (res.status !== 'ok') throw new Error(res.message || 'Failed to load data');
       const data = res.data;
 
-      state.priceMaps = data.priceMaps || { OLD: {}, NEW: {} };
+      setOfflineState(false);
+
+      // Normalize Price_Master keys and support both dual priceMaps and legacy single priceMap
+      const rawMaps = data.priceMaps || { OLD: data.priceMap || {}, NEW: data.priceMap || {} };
+      state.priceMaps = { OLD: {}, NEW: {} };
+      ['OLD', 'NEW'].forEach(machineKey => {
+        Object.entries(rawMaps[machineKey] || {}).forEach(([k, v]) => {
+          const cleanKey = k.replace(/\s+/g, ' ').trim().toUpperCase();
+          state.priceMaps[machineKey][cleanKey] = Number(v) || 0;
+        });
+      });
+
       state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
       state.payableJobs = data.payableJobs || [];
       state.masterItems = [
@@ -459,9 +509,13 @@ function loadData() {
       renderDuesDashboard();
     })
     .catch(err => {
-      dot.className = 'status-dot error';
-      badge.style.color = '#dc2626';
-      badge.textContent = 'Error: ' + err.message;
+      if (!navigator.onLine || (err && err.message && err.message.includes('Failed to fetch'))) {
+        setOfflineState(true);
+      } else {
+        dot.className = 'status-dot error';
+        badge.style.color = '#dc2626';
+        badge.textContent = 'Error: ' + err.message;
+      }
     });
 }
 
@@ -469,6 +523,12 @@ function handleSubmit(e) {
   e.preventDefault();
   if (!isApiConfigured()) {
     alert('Please paste your Google Apps Script Web App URL inside config.js first.');
+    return;
+  }
+
+  if (!navigator.onLine) {
+    setOfflineState(true);
+    showToast('Offline — entry kept on screen until reconnected');
     return;
   }
 
@@ -502,6 +562,7 @@ function handleSubmit(e) {
     .then(res => res.json())
     .then(res => {
       if (res.status !== 'ok') throw new Error(res.message || 'Save failed');
+      setOfflineState(false);
       showToast(`Saved #${res.data.slNo} to ${res.data.printerLabel}`);
       jobInput.value = '';
       updateInputAvatar('');
@@ -523,7 +584,12 @@ function handleSubmit(e) {
       loadData();
     })
     .catch(err => {
-      alert('Error saving entry: ' + err.message);
+      if (!navigator.onLine || (err && err.message && err.message.includes('Failed to fetch'))) {
+        setOfflineState(true);
+        showToast('Connection dropped — entry preserved on screen');
+      } else {
+        alert('Error saving entry: ' + err.message);
+      }
       selectPrinter(state.printer);
       btn.disabled = false;
     });
@@ -675,6 +741,13 @@ function renderDuesDashboard() {
 }
 
 function toggleJobFullPaid(printerKey, rowNum, isChecked) {
+  if (!navigator.onLine) {
+    setOfflineState(true);
+    showToast('Offline — reconnect before recording payments');
+    renderDuesDashboard();
+    return;
+  }
+
   const job = state.payableJobs.find(j => j.printerKey === printerKey && j.rowNum === rowNum);
   if (!job) return;
 
@@ -696,10 +769,19 @@ function toggleJobFullPaid(printerKey, rowNum, isChecked) {
       rowNum: rowNum,
       newPaidAmount: newPaid
     })
-  }).catch(() => loadData());
+  }).catch(() => {
+    if (!navigator.onLine) setOfflineState(true);
+    loadData();
+  });
 }
 
 function applyPartialPayment(printerKey, rowNum) {
+  if (!navigator.onLine) {
+    setOfflineState(true);
+    showToast('Offline — reconnect before recording payments');
+    return;
+  }
+
   const job = state.payableJobs.find(j => j.printerKey === printerKey && j.rowNum === rowNum);
   if (!job) return;
 
@@ -729,10 +811,19 @@ function applyPartialPayment(printerKey, rowNum) {
       rowNum: rowNum,
       newPaidAmount: newPaid
     })
-  }).catch(() => loadData());
+  }).catch(() => {
+    if (!navigator.onLine) setOfflineState(true);
+    loadData();
+  });
 }
 
 function settlePersonAll(personName) {
+  if (!navigator.onLine) {
+    setOfflineState(true);
+    showToast('Offline — reconnect before settling dues');
+    return;
+  }
+
   const itemsToSettle = state.payableJobs.filter(j => j.job === personName && j.status !== 'PAID');
   if (!itemsToSettle.length) return;
 
@@ -753,7 +844,10 @@ function settlePersonAll(personName) {
       action: 'SETTLE_BULK',
       items: itemsToSettle.map(i => ({ printerKey: i.printerKey, rowNum: i.rowNum }))
     })
-  }).catch(() => loadData());
+  }).catch(() => {
+    if (!navigator.onLine) setOfflineState(true);
+    loadData();
+  });
 }
 
 function showToast(msg) {
@@ -777,6 +871,11 @@ function generateAppleTouchPng() {
   img.src = 'icon.svg';
 }
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
 initAcademicYears();
 generateAppleTouchPng();
+if (!navigator.onLine) setOfflineState(true);
 loadData();
