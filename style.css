@@ -34,13 +34,32 @@ body.theme-new {
 }
 
 * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
-body { margin: 0; background: var(--bg); color: var(--text); padding: 20px 14px 72px; }
-.container { max-width: 760px; margin: 0 auto; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0 14px 72px;
+}
 
-/* Top App Header */
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Sticky Top App Header */
 .topbar {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 18px; gap: 12px; flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--bg);
+  padding: 16px 4px 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.7);
 }
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand-icon {
