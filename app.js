@@ -4,7 +4,9 @@ let state = {
   priceMaps: { OLD: {}, NEW: {} },
   masterItems: [],
   payableJobs: [],
+  recentLogs: [],
   allJobs: [],
+  editingJob: null,
   duesStatusFilter: 'PENDING',
   usageMachineFilter: 'ALL',
   usagePayFilter: 'ALL',
@@ -36,13 +38,14 @@ function initAcademicYears() {
     opt.textContent = label;
     if (y === activeStartYear) opt.selected = true;
     sel.appendChild(opt);
-   
+
     if (usageSel) {
-    const uOpt = document.createElement('option');
-    uOpt.value = label;
-    uOpt.textContent = label;
-    usageSel.appendChild(uOpt);
-}  
+      const uOpt = document.createElement('option');
+      uOpt.value = label;
+      uOpt.textContent = label;
+      usageSel.appendChild(uOpt);
+    }
+
     const dOpt = document.createElement('option');
     dOpt.value = label;
     dOpt.textContent = label;
@@ -83,8 +86,9 @@ function selectPrinter(machine) {
   document.getElementById('btnOld').className = 'printer-card' + (machine === 'OLD' ? ' active-old' : '');
   document.getElementById('btnNew').className = 'printer-card' + (machine === 'NEW' ? ' active-new' : '');
 
-  document.getElementById('submitBtnText').textContent =
-    `Save to ${APP_CONFIG.PRINTERS[machine].fullName}`;
+  document.getElementById('submitBtnText').textContent = state.editingJob
+    ? `Update #${state.editingJob.slNo} (${APP_CONFIG.PRINTERS[machine].shortName})`
+    : `Save to ${APP_CONFIG.PRINTERS[machine].fullName}`;
 
   const isSmallPrinter = machine === 'NEW'; // Xerox B1025: A5/A4/A3 Monochrome only
 
@@ -479,6 +483,7 @@ function loadData() {
 
       state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
       state.payableJobs = data.payableJobs || [];
+      state.recentLogs = data.recentLogs || [];
       state.allJobs = data.allJobs || [];
       state.masterItems = [
         ...data.customTasks.map(name => ({ name, type: 'Task' })),
@@ -495,10 +500,10 @@ function loadData() {
       });
 
       const feed = document.getElementById('recentFeed');
-      if (!data.recentLogs.length) {
+      if (!state.recentLogs.length) {
         feed.innerHTML = '<span style="color:var(--muted);font-size:0.84rem;">No entries logged yet.</span>';
       } else {
-        feed.innerHTML = data.recentLogs.map(log => {
+        feed.innerHTML = state.recentLogs.map((log, idx) => {
           const isPay = String(log.payable).toUpperCase() === 'YES';
           return `
             <div class="log-row">
@@ -509,7 +514,10 @@ function loadData() {
                   <div class="log-sub">${log.printer} (#${log.slNo}) • ${log.specs} • ${log.papers} pgs${log.wasted ? ` (+${log.wasted} waste)` : ''}</div>
                 </div>
               </div>
-              <strong>${isPay ? '₹' + log.cost : '—'}</strong>
+              <div style="display:flex;align-items:center;">
+                <strong>${isPay ? '₹' + log.cost : '—'}</strong>
+                <button type="button" class="btn-row-edit" onclick="startEditRecentJob(${idx})">Edit</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -533,6 +541,83 @@ function loadData() {
     });
 }
 
+function startEditRecentJob(idx) {
+  const log = state.recentLogs[idx];
+  if (!log) return;
+
+  state.editingJob = {
+    origPrinterKey: log.printerKey,
+    rowNum: log.rowNum,
+    slNo: log.slNo
+  };
+
+  // Switch to Log view and matching printer
+  switchView('LOG');
+  selectPrinter(log.printerKey);
+
+  // Show Edit Mode banner
+  const banner = document.getElementById('editModeBanner');
+  if (banner) {
+    banner.style.display = 'flex';
+    document.getElementById('editModeText').textContent = `Editing ${log.printer} Entry #${log.slNo}`;
+  }
+
+  // Populate fields
+  if (log.academicYear) document.getElementById('academicYear').value = log.academicYear;
+  jobInput.value = log.job;
+  updateInputAvatar(log.job);
+  state.isNewCustomTask = false;
+
+  document.getElementById('payableCheck').checked = log.payable === 'YES';
+  syncPayableUI();
+
+  // Handle A4 vs A4 STICKER
+  const isSticker = log.paperSize === 'A4 STICKER';
+  const baseSize = isSticker ? 'A4' : log.paperSize;
+  const sizeBtn = document.querySelector(`#sizeGroup > button[data-val="${baseSize}"]`);
+  if (sizeBtn) setSeg('sizeGroup', sizeBtn);
+
+  const stickerCheck = document.getElementById('stickerCheck');
+  if (stickerCheck) {
+    stickerCheck.checked = isSticker;
+    syncStickerUI();
+  }
+
+  const sideBtn = document.querySelector(`#sideGroup > button[data-val="${log.sides}"]`);
+  if (sideBtn) setSeg('sideGroup', sideBtn);
+
+  const colorBtn = document.querySelector(`#colorGroup > button[data-val="${log.colorMode}"]`);
+  if (colorBtn) setSeg('colorGroup', colorBtn);
+
+  document.getElementById('noOfPapers').value = log.papers;
+  document.getElementById('wastedPapers').value = log.wasted;
+  if (log.doneBy) document.getElementById('doneBy').value = log.doneBy;
+
+  recalcCost();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEditJob() {
+  state.editingJob = null;
+  const banner = document.getElementById('editModeBanner');
+  if (banner) banner.style.display = 'none';
+
+  jobInput.value = '';
+  updateInputAvatar('');
+  document.getElementById('noOfPapers').value = 1;
+  document.getElementById('wastedPapers').value = 0;
+  document.getElementById('payableCheck').checked = false;
+  syncPayableUI();
+
+  const stickerCheck = document.getElementById('stickerCheck');
+  if (stickerCheck) {
+    stickerCheck.checked = false;
+    syncStickerUI();
+  }
+
+  selectPrinter(state.printer);
+}
+
 function handleSubmit(e) {
   e.preventDefault();
   if (!isApiConfigured()) {
@@ -546,15 +631,18 @@ function handleSubmit(e) {
     return;
   }
 
+  const isEditing = Boolean(state.editingJob);
   const btn = document.getElementById('submitBtn');
   const btnText = document.getElementById('submitBtnText');
   btn.disabled = true;
-  btnText.textContent = 'Saving Entry...';
+  btnText.textContent = isEditing ? 'Updating Entry...' : 'Saving Entry...';
 
   saveOperatorPref();
 
   const payload = {
-    action: 'NEW_JOB',
+    action: isEditing ? 'EDIT_JOB' : 'NEW_JOB',
+    origPrinterKey: isEditing ? state.editingJob.origPrinterKey : state.printer,
+    rowNum: isEditing ? state.editingJob.rowNum : null,
     printer: state.printer,
     academicYear: document.getElementById('academicYear').value,
     jobDescription: jobInput.value.trim(),
@@ -577,22 +665,11 @@ function handleSubmit(e) {
     .then(res => {
       if (res.status !== 'ok') throw new Error(res.message || 'Save failed');
       setOfflineState(false);
-      showToast(`Saved #${res.data.slNo} to ${res.data.printerLabel}`);
-      jobInput.value = '';
-      updateInputAvatar('');
-      document.getElementById('noOfPapers').value = 1;
-      document.getElementById('wastedPapers').value = 0;
-      document.getElementById('payableCheck').checked = false;
-      syncPayableUI();
-
-      const stickerCheck = document.getElementById('stickerCheck');
-      if (stickerCheck) {
-        stickerCheck.checked = false;
-        syncStickerUI();
-      }
-
+      showToast(isEditing
+        ? `Updated #${res.data.slNo} on ${res.data.printerLabel}`
+        : `Saved #${res.data.slNo} to ${res.data.printerLabel}`);
       state.isNewCustomTask = false;
-      selectPrinter(state.printer);
+      cancelEditJob();
       btn.disabled = false;
       jobInput.focus();
       loadData();
