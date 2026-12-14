@@ -111,6 +111,14 @@
           <span>Collections</span>
           <span class="due-count-pill" id="unpaidCountBadge">0</span>
         </button>
+        <button type="button" class="nav-tab" id="navUsageBtn" onclick="switchView('USAGE')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Usage</span>
+        </button>
       </nav>
     </header>
 
@@ -516,7 +524,155 @@
       <div id="duesContainer"></div>
     </section>
   </div>
+<!-- ===================================================================== -->
+    <!-- VIEW 3: MACHINE USAGE & ESTIMATED OPERATING COST DASHBOARD            -->
+    <!-- ===================================================================== -->
+    <section id="viewUsage" style="display: none;">
+      <!-- Filter Toolbar -->
+      <div class="dues-toolbar">
+        <div class="seg-track" id="usageMachineFilter">
+          <button type="button" class="seg-btn selected" data-machine="ALL" onclick="setUsageMachineFilter('ALL', this)">All Printers</button>
+          <button type="button" class="seg-btn" data-machine="OLD" onclick="setUsageMachineFilter('OLD', this)">WC 7835</button>
+          <button type="button" class="seg-btn" data-machine="NEW" onclick="setUsageMachineFilter('NEW', this)">B1025</button>
+        </div>
 
+        <select id="usageYearFilter" class="dues-select" onchange="renderUsageDashboard()">
+          <option value="ALL">All Sessions</option>
+        </select>
+
+        <div class="seg-track" id="usagePayFilter">
+          <button type="button" class="seg-btn selected" data-pay="ALL" onclick="setUsagePayFilter('ALL', this)">All Jobs</button>
+          <button type="button" class="seg-btn" data-pay="FREE" onclick="setUsagePayFilter('FREE', this)">Office / Free</button>
+          <button type="button" class="seg-btn" data-pay="PAYABLE" onclick="setUsagePayFilter('PAYABLE', this)">Payable</button>
+        </div>
+      </div>
+
+      <!-- 4 Top Usage & Maintenance KPI Cards -->
+      <div class="usage-kpi-grid">
+        <div class="u-kpi-card">
+          <div class="u-kpi-top">
+            <span class="u-kpi-icon u-icon-blue">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            </span>
+            <span class="u-kpi-label">Physical Sheets</span>
+          </div>
+          <strong class="u-kpi-val" id="uTotalSheets">0</strong>
+          <small class="u-kpi-sub" id="uTotalSheetsSub">0 valid + 0 wasted</small>
+        </div>
+
+        <div class="u-kpi-card u-card-highlight">
+          <div class="u-kpi-top">
+            <span class="u-kpi-icon u-icon-indigo">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            </span>
+            <span class="u-kpi-label">Est. Operating Cost</span>
+          </div>
+          <strong class="u-kpi-val" id="uEstCost">₹0.00</strong>
+          <small class="u-kpi-sub" id="uEstCostSub">All jobs at Price_Master rates</small>
+        </div>
+
+        <div class="u-kpi-card">
+          <div class="u-kpi-top">
+            <span class="u-kpi-icon u-icon-teal">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            </span>
+            <span class="u-kpi-label">Office / Free Value</span>
+          </div>
+          <strong class="u-kpi-val" id="uOfficeCost">₹0.00</strong>
+          <small class="u-kpi-sub" id="uOfficeSub">0 unbilled sheets</small>
+        </div>
+
+        <div class="u-kpi-card">
+          <div class="u-kpi-top">
+            <span class="u-kpi-icon u-icon-red">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+            </span>
+            <span class="u-kpi-label">Wasted Sheets</span>
+          </div>
+          <strong class="u-kpi-val" style="color:#dc2626;" id="uWastedSheets">0</strong>
+          <small class="u-kpi-sub" id="uWasteRateSub">0.0% waste rate</small>
+        </div>
+      </div>
+
+      <!-- Visual Split Cards: Sides & Color Mode -->
+      <div class="usage-split-grid">
+        <!-- Print Sides Split -->
+        <div class="inner-card" style="margin-bottom:0;">
+          <div class="section-title" style="margin-bottom:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="12" height="16" rx="2"></rect><path d="M8 20h10a2 2 0 0 0 2-2V8"></path></svg>
+            <span>Single vs. Double Sided</span>
+          </div>
+
+          <div class="split-bar-track">
+            <div class="split-bar-a" id="barSingle" style="width:50%; background:#2563eb;"></div>
+            <div class="split-bar-b" id="barDouble" style="width:50%; background:#0d9488;"></div>
+          </div>
+
+          <div class="split-legend-grid">
+            <div class="split-stat">
+              <div class="split-head"><span class="kpi-dot" style="background:#2563eb;"></span> Single-Sided</div>
+              <strong id="uSingleCount">0 sheets</strong>
+              <small id="uSingleMeta">0% • ₹0.00</small>
+            </div>
+            <div class="split-stat">
+              <div class="split-head"><span class="kpi-dot" style="background:#0d9488;"></span> Double-Sided</div>
+              <strong id="uDoubleCount">0 sheets</strong>
+              <small id="uDoubleMeta">0% • ₹0.00</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Mode Split -->
+        <div class="inner-card" style="margin-bottom:0;">
+          <div class="section-title" style="margin-bottom:12px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18"></path></svg>
+            <span>B/W vs. Color Prints</span>
+          </div>
+
+          <div class="split-bar-track">
+            <div class="split-bar-a" id="barBW" style="width:50%; background:#334155;"></div>
+            <div class="split-bar-b" id="barColor" style="width:50%; background:#ec4899;"></div>
+          </div>
+
+          <div class="split-legend-grid">
+            <div class="split-stat">
+              <div class="split-head"><span class="kpi-dot" style="background:#334155;"></span> B/W (Mono)</div>
+              <strong id="uBWCount">0 sheets</strong>
+              <small id="uBWMeta">0% • ₹0.00</small>
+            </div>
+            <div class="split-stat">
+              <div class="split-head"><span class="kpi-dot" style="background:#ec4899;"></span> Color (CMYK)</div>
+              <strong id="uColorCount">0 sheets</strong>
+              <small id="uColorMeta">0% • ₹0.00</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paper Size Breakdown Table -->
+      <div class="activity-card" style="margin-top:14px;">
+        <div class="activity-header">
+          <h2>Paper Consumption & Cost by Size</h2>
+          <span style="font-size:0.74rem;color:var(--muted);font-weight:600;" id="uJobCountBadge">0 jobs</span>
+        </div>
+        <div class="table-scroll">
+          <table class="usage-table">
+            <thead>
+              <tr>
+                <th>Paper Size</th>
+                <th>Valid</th>
+                <th>Wasted</th>
+                <th>Single / Double</th>
+                <th>B/W / Color</th>
+                <th style="text-align:right;">Est. Cost</th>
+              </tr>
+            </thead>
+            <tbody id="usageSizeTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
