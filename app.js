@@ -86,19 +86,17 @@ function selectPrinter(machine) {
   document.getElementById('submitBtnText').textContent =
     `Save to ${APP_CONFIG.PRINTERS[machine].fullName}`;
 
-  const isSmallPrinter = machine === 'NEW'; // Xerox B1025: A4/A5 Monochrome only
+  const isSmallPrinter = machine === 'NEW'; // Xerox B1025: A5/A4/A3 Monochrome only
 
-  // 1. Restrict unsupported paper sizes (A3 and 12*18) on B1025
-  const btnA3 = document.querySelector('#sizeGroup > button[data-val="A3"]');
+  // 1. Restrict only 12*18 on B1025 (A5, A4, and A3 are all enabled)
   const btn1218 = document.querySelector('#sizeGroup > button[data-val="12*18"]');
   const btnA4 = document.querySelector('#sizeGroup > button[data-val="A4"]');
 
-  if (btnA3) btnA3.disabled = isSmallPrinter;
   if (btn1218) btn1218.disabled = isSmallPrinter;
 
-  // If A3 or 12*18 was active when switching to B1025, fall back to A4
+  // If 12*18 was active when switching to B1025, fall back to A4
   const currentSize = getSegVal('sizeGroup');
-  if (isSmallPrinter && (currentSize === 'A3' || currentSize === '12*18') && btnA4) {
+  if (isSmallPrinter && currentSize === '12*18' && btnA4) {
     setSeg('sizeGroup', btnA4);
   }
 
