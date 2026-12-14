@@ -1028,3 +1028,39 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
+.btn-row-edit {
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  margin-left: 8px;
+  transition: all 0.16s ease;
+}
+
+/* WC 7835 (Old Printer - Royal Blue) */
+.btn-row-edit.edit-old {
+  background: var(--old-soft);
+  border-color: var(--old-border);
+  color: var(--old-main);
+}
+.btn-row-edit.edit-old:hover {
+  background: var(--old-main);
+  border-color: var(--old-main);
+  color: #ffffff;
+}
+
+/* Xerox B1025 (New Printer - Teal) */
+.btn-row-edit.edit-new {
+  background: var(--new-soft);
+  border-color: var(--new-border);
+  color: var(--new-main);
+}
+.btn-row-edit.edit-new:hover {
+  background: var(--new-main);
+  border-color: var(--new-main);
+  color: #ffffff;
+}
