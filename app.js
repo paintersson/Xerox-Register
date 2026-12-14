@@ -887,10 +887,6 @@ function generateAppleTouchPng() {
   img.src = 'icon.svg';
 }
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-
 initAcademicYears();
 generateAppleTouchPng();
 if (!navigator.onLine) setOfflineState(true);
