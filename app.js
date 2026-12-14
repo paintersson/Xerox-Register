@@ -4,7 +4,10 @@ let state = {
   priceMaps: { OLD: {}, NEW: {} },
   masterItems: [],
   payableJobs: [],
+  allJobs: [],
   duesStatusFilter: 'PENDING',
+  usageMachineFilter: 'ALL',
+  usagePayFilter: 'ALL',
   categoryFilter: 'ALL',
   isNewCustomTask: false,
   wasteTotals: { OLD: 0, NEW: 0 }
@@ -21,6 +24,7 @@ function getInitials(name) {
 function initAcademicYears() {
   const sel = document.getElementById('academicYear');
   const duesSel = document.getElementById('duesYearFilter');
+  const usageSel = document.getElementById('usageYearFilter');
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   const activeStartYear = currentMonth >= 3 ? currentYear : currentYear - 1;
@@ -32,7 +36,13 @@ function initAcademicYears() {
     opt.textContent = label;
     if (y === activeStartYear) opt.selected = true;
     sel.appendChild(opt);
-
+   
+    if (usageSel) {
+    const uOpt = document.createElement('option');
+    uOpt.value = label;
+    uOpt.textContent = label;
+    usageSel.appendChild(uOpt);
+}  
     const dOpt = document.createElement('option');
     dOpt.value = label;
     dOpt.textContent = label;
@@ -52,10 +62,14 @@ function switchView(viewName) {
   state.activeView = viewName;
   document.getElementById('viewLog').style.display = viewName === 'LOG' ? 'block' : 'none';
   document.getElementById('viewDues').style.display = viewName === 'DUES' ? 'block' : 'none';
+  document.getElementById('viewUsage').style.display = viewName === 'USAGE' ? 'block' : 'none';
+
   document.getElementById('navLogBtn').classList.toggle('active', viewName === 'LOG');
   document.getElementById('navDuesBtn').classList.toggle('active', viewName === 'DUES');
+  document.getElementById('navUsageBtn').classList.toggle('active', viewName === 'USAGE');
 
   if (viewName === 'DUES') renderDuesDashboard();
+  if (viewName === 'USAGE') renderUsageDashboard();
 }
 
 document.addEventListener('keydown', (e) => {
@@ -879,3 +893,134 @@ initAcademicYears();
 generateAppleTouchPng();
 if (!navigator.onLine) setOfflineState(true);
 loadData();
+
+// =========================================================================
+// USAGE & ESTIMATED OPERATING COST ANALYTICS LOGIC
+// =========================================================================
+function setUsageMachineFilter(machine, btn) {
+  state.usageMachineFilter = machine;
+  document.querySelectorAll('#usageMachineFilter .seg-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  renderUsageDashboard();
+}
+
+function setUsagePayFilter(payType, btn) {
+  state.usagePayFilter = payType;
+  document.querySelectorAll('#usagePayFilter .seg-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  renderUsageDashboard();
+}
+
+function renderUsageDashboard() {
+  const yearFilter = document.getElementById('usageYearFilter')
+    ? document.getElementById('usageYearFilter').value
+    : 'ALL';
+
+  const filtered = (state.allJobs || []).filter(j => {
+    const mOk = state.usageMachineFilter === 'ALL' || j.p === state.usageMachineFilter;
+    const yOk = yearFilter === 'ALL' || j.y === yearFilter;
+    const pOk = state.usagePayFilter === 'ALL'
+      || (state.usagePayFilter === 'PAYABLE' && j.pay === 1)
+      || (state.usagePayFilter === 'FREE' && j.pay === 0);
+    return mOk && yOk && pOk;
+  });
+
+  let validSheets = 0, wastedSheets = 0, estTotalCost = 0;
+  let officeSheets = 0, officeCost = 0;
+  let singleSheets = 0, singleCost = 0, doubleSheets = 0, doubleCost = 0;
+  let bwSheets = 0, bwCost = 0, colorSheets = 0, colorCost = 0;
+  const bySize = {};
+
+  filtered.forEach(j => {
+    const comboKey = `${j.sz} ${j.cl} ${j.sd}`.replace(/\s+/g, ' ').trim().toUpperCase();
+    const rate = (state.priceMaps[j.p] && state.priceMaps[j.p][comboKey]) || 0;
+    const jobCost = rate * j.pg;
+
+    validSheets += j.pg;
+    wastedSheets += j.ws;
+    estTotalCost += jobCost;
+
+    if (j.pay === 0) {
+      officeSheets += j.pg;
+      officeCost += jobCost;
+    }
+
+    if (j.sd === 'DOUBLE') {
+      doubleSheets += j.pg;
+      doubleCost += jobCost;
+    } else {
+      singleSheets += j.pg;
+      singleCost += jobCost;
+    }
+
+    if (j.cl === 'COLOR') {
+      colorSheets += j.pg;
+      colorCost += jobCost;
+    } else {
+      bwSheets += j.pg;
+      bwCost += jobCost;
+    }
+
+    if (!bySize[j.sz]) {
+      bySize[j.sz] = { size: j.sz, valid: 0, wasted: 0, single: 0, double: 0, bw: 0, color: 0, cost: 0 };
+    }
+    bySize[j.sz].valid += j.pg;
+    bySize[j.sz].wasted += j.ws;
+    bySize[j.sz].cost += jobCost;
+    if (j.sd === 'DOUBLE') bySize[j.sz].double += j.pg; else bySize[j.sz].single += j.pg;
+    if (j.cl === 'COLOR') bySize[j.sz].color += j.pg; else bySize[j.sz].bw += j.pg;
+  });
+
+  const totalPhysical = validSheets + wastedSheets;
+  const wastePct = totalPhysical > 0 ? ((wastedSheets / totalPhysical) * 100).toFixed(1) : '0.0';
+
+  document.getElementById('uTotalSheets').textContent = totalPhysical.toLocaleString();
+  document.getElementById('uTotalSheetsSub').textContent = `${validSheets.toLocaleString()} valid + ${wastedSheets.toLocaleString()} wasted`;
+  document.getElementById('uEstCost').textContent = `₹${estTotalCost.toFixed(2)}`;
+  document.getElementById('uOfficeCost').textContent = `₹${officeCost.toFixed(2)}`;
+  document.getElementById('uOfficeSub').textContent = `${officeSheets.toLocaleString()} office/free sheets`;
+  document.getElementById('uWastedSheets').textContent = wastedSheets.toLocaleString();
+  document.getElementById('uWasteRateSub').textContent = `${wastePct}% of physical paper`;
+  document.getElementById('uJobCountBadge').textContent = `${filtered.length} print jobs`;
+
+  // Single vs Double Split Bar
+  const sideTotal = singleSheets + doubleSheets;
+  const singlePct = sideTotal > 0 ? Math.round((singleSheets / sideTotal) * 100) : 50;
+  const doublePct = sideTotal > 0 ? 100 - singlePct : 50;
+  document.getElementById('barSingle').style.width = `${singlePct}%`;
+  document.getElementById('barDouble').style.width = `${doublePct}%`;
+  document.getElementById('uSingleCount').textContent = `${singleSheets.toLocaleString()} sheets`;
+  document.getElementById('uSingleMeta').textContent = `${sideTotal > 0 ? singlePct : 0}% • ₹${singleCost.toFixed(2)}`;
+  document.getElementById('uDoubleCount').textContent = `${doubleSheets.toLocaleString()} sheets`;
+  document.getElementById('uDoubleMeta').textContent = `${sideTotal > 0 ? doublePct : 0}% • ₹${doubleCost.toFixed(2)}`;
+
+  // B/W vs Color Split Bar
+  const colorTotal = bwSheets + colorSheets;
+  const bwPct = colorTotal > 0 ? Math.round((bwSheets / colorTotal) * 100) : 50;
+  const colPct = colorTotal > 0 ? 100 - bwPct : 50;
+  document.getElementById('barBW').style.width = `${bwPct}%`;
+  document.getElementById('barColor').style.width = `${colPct}%`;
+  document.getElementById('uBWCount').textContent = `${bwSheets.toLocaleString()} sheets`;
+  document.getElementById('uBWMeta').textContent = `${colorTotal > 0 ? bwPct : 0}% • ₹${bwCost.toFixed(2)}`;
+  document.getElementById('uColorCount').textContent = `${colorSheets.toLocaleString()} sheets`;
+  document.getElementById('uColorMeta').textContent = `${colorTotal > 0 ? colPct : 0}% • ₹${colorCost.toFixed(2)}`;
+
+  // Size Breakdown Table
+  const tbody = document.getElementById('usageSizeTableBody');
+  const rows = Object.values(bySize).sort((a, b) => b.valid - a.valid);
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">No print usage data for this filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="key-badge">${r.size}</span></td>
+      <td>${r.valid.toLocaleString()}</td>
+      <td style="color:${r.wasted > 0 ? '#dc2626' : 'inherit'};">${r.wasted.toLocaleString()}</td>
+      <td>${r.single.toLocaleString()} S / ${r.double.toLocaleString()} D</td>
+      <td>${r.bw.toLocaleString()} B/W / ${r.color.toLocaleString()} Col</td>
+      <td style="text-align:right;font-weight:800;color:#0f172a;">₹${r.cost.toFixed(2)}</td>
+    </tr>
+  `).join('');
+}
