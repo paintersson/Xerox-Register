@@ -481,6 +481,7 @@ function loadData() {
 
       state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
       state.payableJobs = data.payableJobs || [];
+      state.allJobs = data.allJobs || [];
       state.masterItems = [
         ...data.customTasks.map(name => ({ name, type: 'Task' })),
         ...data.staff.map(name => ({ name, type: 'Staff' })),
@@ -521,6 +522,7 @@ function loadData() {
       recalcCost();
       updateUnpaidBadge();
       renderDuesDashboard();
+      renderUsageDashboard();
     })
     .catch(err => {
       if (!navigator.onLine || (err && err.message && err.message.includes('Failed to fetch'))) {
