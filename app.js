@@ -19,6 +19,8 @@ let state = {
   wasteTotals: { OLD: 0, NEW: 0 }
 };
 
+const DATA_SNAPSHOT_KEY = 'xerox_register_snapshot_v1';
+
 function getInitials(name) {
   const clean = String(name || '').replace(/\(.*?\)/g, '').trim();
   const parts = clean.split(/\s+/);
@@ -431,8 +433,13 @@ function isApiConfigured() {
 }
 
 // =========================================================================
-// OFFLINE DETECTION & CONNECTION RECOVERY
+// SYNCING OVERLAY & OFFLINE CONNECTION RECOVERY
 // =========================================================================
+function setSyncOverlay(visible) {
+  const overlay = document.getElementById('syncOverlay');
+  if (overlay) overlay.style.display = visible ? 'flex' : 'none';
+}
+
 function setOfflineState(isOffline) {
   const banner = document.getElementById('offlineBanner');
   const dot = document.getElementById('statusDot');
@@ -453,17 +460,86 @@ function retryConnection() {
     return;
   }
   setOfflineState(false);
-  loadData();
+  loadData(true);
 }
 
-window.addEventListener('offline', () => setOfflineState(true));
+window.addEventListener('offline', () => {
+  setSyncOverlay(false);
+  setOfflineState(true);
+});
 window.addEventListener('online', () => {
   setOfflineState(false);
   showToast('Back online! Syncing with Google Sheet...');
   loadData();
 });
 
-function loadData() {
+function applyServerData(data) {
+  const dot = document.getElementById('statusDot');
+  const badge = document.getElementById('statusBadge');
+
+  // Normalize Price_Master keys and support both dual priceMaps and legacy single priceMap
+  const rawMaps = data.priceMaps || { OLD: data.priceMap || {}, NEW: data.priceMap || {} };
+  state.priceMaps = { OLD: {}, NEW: {} };
+  ['OLD', 'NEW'].forEach(machineKey => {
+    Object.entries(rawMaps[machineKey] || {}).forEach(([k, v]) => {
+      const cleanKey = k.replace(/\s+/g, ' ').trim().toUpperCase();
+      state.priceMaps[machineKey][cleanKey] = Number(v) || 0;
+    });
+  });
+
+  state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
+  state.payableJobs = data.payableJobs || [];
+  state.recentLogs = data.recentLogs || [];
+  state.allJobs = data.allJobs || [];
+
+  state.studentsByYear = data.studentsByYear || {};
+  state.fallbackStudents = data.students || [];
+  state.staffList = data.staff || [];
+  state.customTaskList = data.customTasks || [];
+  rebuildMasterItems();
+
+  const dl = document.getElementById('operatorList');
+  dl.innerHTML = '';
+  (data.doneByList || []).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    dl.appendChild(opt);
+  });
+
+  const feed = document.getElementById('recentFeed');
+  if (!state.recentLogs.length) {
+    feed.innerHTML = '<span style="color:var(--muted);font-size:0.84rem;">No entries logged yet.</span>';
+  } else {
+    feed.innerHTML = state.recentLogs.map((log, idx) => {
+      const isPay = String(log.payable).toUpperCase() === 'YES';
+      const editThemeClass = log.printerKey === 'NEW' ? 'edit-new' : 'edit-old';
+      return `
+        <div class="log-row">
+          <div class="log-left">
+            <span class="mini-avatar ${isPay ? 'tag-task' : 'tag-student'}">${getInitials(log.job)}</span>
+            <div>
+              <strong>${log.job}</strong> <span class="tag ${isPay ? 'tag-task' : 'tag-student'}">${isPay ? 'Payable' : 'Free'}</span>
+              <div class="log-sub">${log.printer} (#${log.slNo}) • ${log.specs} • ${log.papers} pgs${log.wasted ? ` (+${log.wasted} waste)` : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;">
+            <strong>${isPay ? '₹' + log.cost : '—'}</strong>
+            <button type="button" class="btn-row-edit ${editThemeClass}" onclick="startEditRecentJob(${idx})">Edit</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  dot.className = 'status-dot online';
+  badge.textContent = `Synced • ${state.masterItems.length} records`;
+  recalcCost();
+  updateUnpaidBadge();
+  renderDuesDashboard();
+  renderUsageDashboard();
+}
+
+function loadData(forceOverlay = false) {
   const dot = document.getElementById('statusDot');
   const badge = document.getElementById('statusBadge');
 
@@ -475,8 +551,24 @@ function loadData() {
   }
 
   if (!navigator.onLine) {
+    setSyncOverlay(false);
     setOfflineState(true);
     return;
+  }
+
+  // Hydrate immediately from last snapshot if available so operators don't wait
+  let hasWarmData = false;
+  try {
+    const cached = localStorage.getItem(DATA_SNAPSHOT_KEY);
+    if (cached) {
+      applyServerData(JSON.parse(cached));
+      hasWarmData = true;
+    }
+  } catch (e) {}
+
+  // Show the animated copier overlay on first visit or when manually clicking Sync
+  if (!hasWarmData || forceOverlay) {
+    setSyncOverlay(true);
   }
 
   badge.style.color = '';
@@ -486,72 +578,15 @@ function loadData() {
     .then(res => res.json())
     .then(res => {
       if (res.status !== 'ok') throw new Error(res.message || 'Failed to load data');
-      const data = res.data;
-
       setOfflineState(false);
-
-      // Normalize Price_Master keys and support both dual priceMaps and legacy single priceMap
-      const rawMaps = data.priceMaps || { OLD: data.priceMap || {}, NEW: data.priceMap || {} };
-      state.priceMaps = { OLD: {}, NEW: {} };
-      ['OLD', 'NEW'].forEach(machineKey => {
-        Object.entries(rawMaps[machineKey] || {}).forEach(([k, v]) => {
-          const cleanKey = k.replace(/\s+/g, ' ').trim().toUpperCase();
-          state.priceMaps[machineKey][cleanKey] = Number(v) || 0;
-        });
-      });
-
-      state.wasteTotals = data.wasteTotals || { OLD: 0, NEW: 0 };
-      state.payableJobs = data.payableJobs || [];
-      state.recentLogs = data.recentLogs || [];
-      state.allJobs = data.allJobs || [];
-
-      state.studentsByYear = data.studentsByYear || {};
-      state.fallbackStudents = data.students || [];
-      state.staffList = data.staff || [];
-      state.customTaskList = data.customTasks || [];
-      rebuildMasterItems();
-
-      const dl = document.getElementById('operatorList');
-      dl.innerHTML = '';
-      data.doneByList.forEach(name => {
-        const opt = document.createElement('option');
-        opt.value = name;
-        dl.appendChild(opt);
-      });
-
-      const feed = document.getElementById('recentFeed');
-      if (!state.recentLogs.length) {
-        feed.innerHTML = '<span style="color:var(--muted);font-size:0.84rem;">No entries logged yet.</span>';
-      } else {
-        feed.innerHTML = state.recentLogs.map((log, idx) => {
-          const isPay = String(log.payable).toUpperCase() === 'YES';
-          const editThemeClass = log.printerKey === 'NEW' ? 'edit-new' : 'edit-old';
-          return `
-            <div class="log-row">
-              <div class="log-left">
-                <span class="mini-avatar ${isPay ? 'tag-task' : 'tag-student'}">${getInitials(log.job)}</span>
-                <div>
-                  <strong>${log.job}</strong> <span class="tag ${isPay ? 'tag-task' : 'tag-student'}">${isPay ? 'Payable' : 'Free'}</span>
-                  <div class="log-sub">${log.printer} (#${log.slNo}) • ${log.specs} • ${log.papers} pgs${log.wasted ? ` (+${log.wasted} waste)` : ''}</div>
-                </div>
-              </div>
-              <div style="display:flex;align-items:center;">
-                <strong>${isPay ? '₹' + log.cost : '—'}</strong>
-                <button type="button" class="btn-row-edit ${editThemeClass}" onclick="startEditRecentJob(${idx})">Edit</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      dot.className = 'status-dot online';
-      badge.textContent = `Synced • ${state.masterItems.length} records`;
-      recalcCost();
-      updateUnpaidBadge();
-      renderDuesDashboard();
-      renderUsageDashboard();
+      setSyncOverlay(false);
+      applyServerData(res.data);
+      try {
+        localStorage.setItem(DATA_SNAPSHOT_KEY, JSON.stringify(res.data));
+      } catch (e) {}
     })
     .catch(err => {
+      setSyncOverlay(false);
       if (!navigator.onLine || (err && err.message && err.message.includes('Failed to fetch'))) {
         setOfflineState(true);
       } else {
