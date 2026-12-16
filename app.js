@@ -2,6 +2,10 @@ let state = {
   printer: 'OLD',
   activeView: 'LOG',
   priceMaps: { OLD: {}, NEW: {} },
+  studentsByYear: {},
+  fallbackStudents: [],
+  staffList: [],
+  customTaskList: [],
   masterItems: [],
   payableJobs: [],
   recentLogs: [],
@@ -275,6 +279,21 @@ function recalcCost() {
   document.getElementById('wasteNewMini').textContent = `Waste logged: ${newWaste} sheets`;
 }
 
+function rebuildMasterItems() {
+  const selectedYear = document.getElementById('academicYear').value;
+  const availableYears = Object.keys(state.studentsByYear).sort();
+  const earliestYear = availableYears[0];
+
+  const yearStudents = state.studentsByYear[selectedYear]
+    || (earliestYear ? state.studentsByYear[earliestYear] : state.fallbackStudents);
+
+  state.masterItems = [
+    ...state.customTaskList.map(name => ({ name, type: 'Task' })),
+    ...state.staffList.map(name => ({ name, type: 'Staff' })),
+    ...yearStudents.map(name => ({ name, type: 'Student' }))
+  ];
+}
+
 function setCategoryFilter(cat, chipBtn) {
   state.categoryFilter = cat;
   document.querySelectorAll('#categoryFilters .filter-chip').forEach(c => c.classList.remove('active'));
@@ -485,11 +504,12 @@ function loadData() {
       state.payableJobs = data.payableJobs || [];
       state.recentLogs = data.recentLogs || [];
       state.allJobs = data.allJobs || [];
-      state.masterItems = [
-        ...data.customTasks.map(name => ({ name, type: 'Task' })),
-        ...data.staff.map(name => ({ name, type: 'Staff' })),
-        ...data.students.map(name => ({ name, type: 'Student' }))
-      ];
+
+      state.studentsByYear = data.studentsByYear || {};
+      state.fallbackStudents = data.students || [];
+      state.staffList = data.staff || [];
+      state.customTaskList = data.customTasks || [];
+      rebuildMasterItems();
 
       const dl = document.getElementById('operatorList');
       dl.innerHTML = '';
@@ -505,6 +525,7 @@ function loadData() {
       } else {
         feed.innerHTML = state.recentLogs.map((log, idx) => {
           const isPay = String(log.payable).toUpperCase() === 'YES';
+          const editThemeClass = log.printerKey === 'NEW' ? 'edit-new' : 'edit-old';
           return `
             <div class="log-row">
               <div class="log-left">
@@ -516,7 +537,7 @@ function loadData() {
               </div>
               <div style="display:flex;align-items:center;">
                 <strong>${isPay ? '₹' + log.cost : '—'}</strong>
-                <button type="button" class="btn-row-edit" onclick="startEditRecentJob(${idx})">Edit</button>
+                <button type="button" class="btn-row-edit ${editThemeClass}" onclick="startEditRecentJob(${idx})">Edit</button>
               </div>
             </div>
           `;
@@ -563,7 +584,10 @@ function startEditRecentJob(idx) {
   }
 
   // Populate fields
-  if (log.academicYear) document.getElementById('academicYear').value = log.academicYear;
+  if (log.academicYear) {
+    document.getElementById('academicYear').value = log.academicYear;
+    rebuildMasterItems();
+  }
   jobInput.value = log.job;
   updateInputAvatar(log.job);
   state.isNewCustomTask = false;
@@ -962,11 +986,6 @@ function generateAppleTouchPng() {
   img.src = 'icon.svg';
 }
 
-initAcademicYears();
-generateAppleTouchPng();
-if (!navigator.onLine) setOfflineState(true);
-loadData();
-
 // =========================================================================
 // USAGE & ESTIMATED OPERATING COST ANALYTICS LOGIC
 // =========================================================================
@@ -1097,3 +1116,8 @@ function renderUsageDashboard() {
     </tr>
   `).join('');
 }
+
+initAcademicYears();
+generateAppleTouchPng();
+if (!navigator.onLine) setOfflineState(true);
+loadData();
