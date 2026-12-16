@@ -673,7 +673,62 @@
     </section>
     
   </div>
- 
+<!-- Full-Screen Subtle Syncing Overlay (with Animated Copier Mascot) -->
+  <div class="sync-overlay" id="syncOverlay" style="display: none;">
+    <div class="sync-card">
+      <div class="sync-art">
+        <svg width="200" height="145" viewBox="0 0 200 145" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Floor Shadow -->
+          <ellipse cx="100" cy="132" rx="68" ry="8" fill="#cbd5e1" opacity="0.6"/>
+
+          <!-- Floating Sync Cloud & Arrows -->
+          <g class="anim-cloud-bob">
+            <path d="M76 34C76 24.6 83.6 17 93 17C95.1 17 97.1 17.4 99 18.1C102.3 12.4 108.5 8.5 115.6 8.5C126.3 8.5 135 17.2 135 27.9C135 28.6 135 29.3 134.9 30C140.1 31.6 143.8 36.4 143.8 42.1C143.8 49.1 138.1 54.8 131.1 54.8H83.8C76.5 54.8 70.5 48.8 70.5 41.5C70.5 38 72.8 35.1 76 34Z" fill="#dbeafe" stroke="#93c5fd" stroke-width="2"/>
+            <!-- Spinning Sync Arrows inside Cloud -->
+            <g class="anim-spin-sync">
+              <path d="M101 28A7 7 0 0 1 113 26M113 22V26H109" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M113 35A7 7 0 0 1 101 37M101 41V37H105" stroke="#0d9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+
+          <!-- Happy Copier Body (Gentle Bounce) -->
+          <g class="anim-copier-hum">
+            <!-- Main Chassis -->
+            <rect x="61" y="72" width="78" height="48" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <!-- Scanner Lid -->
+            <rect x="57" y="60" width="86" height="14" rx="5" fill="#2563eb" stroke="#1e293b" stroke-width="3"/>
+            <!-- Sweeping Green Scanner Light Beam -->
+            <rect class="anim-scan-beam" x="63" y="73" width="14" height="3.5" rx="1.5" fill="#10b981"/>
+
+            <!-- Cute Face Screen -->
+            <rect x="73" y="82" width="54" height="22" rx="5" fill="#0f172a"/>
+            <!-- Happy Blinking Eyes -->
+            <path d="M84 92Q88 87 92 92" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            <path d="M108 92Q112 87 116 92" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            <!-- Cheerful Smile -->
+            <path d="M96 97Q100 101 104 97" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+            <!-- Output Tray -->
+            <rect x="71" y="112" width="58" height="12" rx="3" fill="#f1f5f9" stroke="#1e293b" stroke-width="2.5"/>
+          </g>
+
+          <!-- Animated Paper Sheet Sliding Out of Tray -->
+          <g class="anim-paper-slide">
+            <rect x="81" y="114" width="38" height="18" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+            <line x1="87" y1="119" x2="113" y2="119" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+            <line x1="87" y1="124" x2="106" y2="124" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+
+      <h3>Warming Up the Copier...</h3>
+      <p>Syncing rates, student lists &amp; register records with Google Sheets</p>
+      <div class="sync-progress-bar">
+        <div class="sync-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+  
   <div class="toast" id="toast"></div>
 
   <script src="config.js"></script>
