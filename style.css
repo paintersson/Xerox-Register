@@ -1064,3 +1064,120 @@ body {
   border-color: var(--new-main);
   color: #ffffff;
 }
+/* ========================================================================= */
+/* SUBTLE FULL-SCREEN SYNCING OVERLAY & MASCOT ANIMATIONS                    */
+/* ========================================================================= */
+.sync-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(241, 245, 249, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeInOverlay 0.2s ease;
+}
+
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sync-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 24px;
+  padding: 26px 28px;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+}
+
+.sync-art {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.sync-card h3 {
+  margin: 0 0 5px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.sync-card p {
+  margin: 0 auto 16px;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.sync-progress-bar {
+  height: 6px;
+  width: 100%;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.sync-progress-fill {
+  height: 100%;
+  width: 45%;
+  background: linear-gradient(90deg, #2563eb, #0d9488);
+  border-radius: 99px;
+  animation: indeterminateSlide 1.3s ease-in-out infinite;
+}
+
+@keyframes indeterminateSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+/* Cute Mascot Loop Animations */
+.anim-cloud-bob {
+  animation: cloudBob 2.2s ease-in-out infinite;
+}
+@keyframes cloudBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.anim-spin-sync {
+  transform-origin: 107px 31.5px;
+  animation: spinSync 2.6s linear infinite;
+}
+@keyframes spinSync {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.anim-copier-hum {
+  animation: copierHum 0.9s ease-in-out infinite;
+}
+@keyframes copierHum {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+.anim-scan-beam {
+  animation: scanSweep 1.6s ease-in-out infinite alternate;
+}
+@keyframes scanSweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(60px); }
+}
+
+.anim-paper-slide {
+  animation: paperSlideOut 1.8s ease-in-out infinite;
+}
+@keyframes paperSlideOut {
+  0% { transform: translateY(-6px); opacity: 0.2; }
+  55% { transform: translateY(4px); opacity: 1; }
+  85% { transform: translateY(4px); opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
